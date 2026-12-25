@@ -1,7 +1,7 @@
 import type {
   Decision,
   DigestRun,
-  ExecPriorities,
+  CriteriaSet,
   ExecProfile,
   InboundEmail,
   Organization,
@@ -45,10 +45,10 @@ export interface Repository {
   createExec(input: Omit<ExecProfile, "id" | "createdAt">): Promise<ExecProfile>;
   updateExec(id: string, patch: Partial<ExecProfile>): Promise<ExecProfile>;
 
-  // Priorities (versioned)
-  getCurrentPriorities(execId: string): Promise<ExecPriorities | null>;
-  listPriorities(execId: string): Promise<ExecPriorities[]>;
-  savePriorities(execId: string, input: Omit<ExecPriorities, "id" | "execId" | "version" | "createdAt">): Promise<ExecPriorities>;
+  // Criteria (versioned)
+  getCurrentCriteria(execId: string): Promise<CriteriaSet | null>;
+  listCriteria(execId: string): Promise<CriteriaSet[]>;
+  saveCriteria(execId: string, input: Omit<CriteriaSet, "id" | "execId" | "version" | "createdAt">): Promise<CriteriaSet>;
 
   // Vendors
   upsertVendorContact(input: { email: string; name: string; companyName: string }): Promise<{ vendor: Vendor; contact: VendorContact }>;
@@ -87,7 +87,8 @@ export interface Repository {
   listInbound(execId?: string): Promise<InboundEmail[]>;
   lastChallengeAt(execId: string, email: string): Promise<string | null>;
   logOutbox(email: Omit<OutboxEmail, "id" | "createdAt">): Promise<OutboxEmail>;
-  listOutbox(limit?: number): Promise<OutboxEmail[]>;
+  /** Emails sent for one client. Never across clients. */
+  listOutbox(execId: string, limit?: number): Promise<OutboxEmail[]>;
   recordEmailEvent(event: { type: string; email: string; providerMessageId?: string; payload: unknown }): Promise<void>;
 
   // Digests

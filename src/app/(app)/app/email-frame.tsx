@@ -1,7 +1,7 @@
 import { appUrl } from "@/lib/env";
 
-/** Renders an email's HTML in a sandboxed iframe; links open in a new tab. */
-export function EmailFrame({ html, height = 640 }: { html: string; height?: number }) {
+/** Shows an email exactly as sent, without letting it run scripts. Links open in a new tab. */
+export function EmailFrame({ html, title }: { html: string; title: string }) {
   const withBase = html.replace(/<head>/i, `<head><base href="${appUrl()}/" target="_blank">`);
-  return <iframe title="Email preview" srcDoc={withBase} sandbox="allow-popups allow-popups-to-escape-sandbox" className="w-full rounded-lg border border-slate-200 bg-white" style={{ height }} />;
+  return <iframe title={title} srcDoc={withBase} sandbox="allow-popups allow-popups-to-escape-sandbox" loading="lazy" className="h-[560px] w-full rounded-lg bg-white" />;
 }

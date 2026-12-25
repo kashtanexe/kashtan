@@ -1,9 +1,10 @@
 import { mailDomains } from "@/lib/env";
+import type { Locale } from "@/types/domain";
 
 /** We never send "as" the exec: challenges come from our authenticated subdomain. */
-export function deskFrom(execName: string): string {
+export function deskFrom(execName: string, locale: Locale): string {
   const safe = execName.replace(/["<>\r\n]/g, "").slice(0, 60);
-  return `"${safe}'s Vendor Desk" <desk@${mailDomains().from}>`;
+  return `"${locale === "fr" ? `FILTR pour ${safe}` : `FILTR for ${safe}`}" <desk@${mailDomains().from}>`;
 }
 
 export function digestFrom(): string {

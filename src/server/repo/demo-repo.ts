@@ -12,7 +12,7 @@ import type { PitchFilter, Repository } from "./types";
  */
 function storePath(): string {
   if (process.env.DEMO_STORE_PATH) return process.env.DEMO_STORE_PATH;
-  if (process.env.VERCEL) return "/tmp/gatekeeperai-demo.json";
+  if (process.env.VERCEL) return "/tmp/filtr-demo.json";
   return path.join(process.cwd(), ".data", "demo-store.json");
 }
 
@@ -113,18 +113,18 @@ export class DemoRepository implements Repository {
     });
   }
 
-  async getCurrentPriorities(execId: string) {
-    const list = load().priorities.filter((p) => p.execId === execId).sort((a, b) => b.version - a.version);
+  async getCurrentCriteria(execId: string) {
+    const list = load().criteriaSets.filter((p) => p.execId === execId).sort((a, b) => b.version - a.version);
     return clone(list[0] ?? null);
   }
-  async listPriorities(execId: string) {
-    return clone(load().priorities.filter((p) => p.execId === execId).sort((a, b) => b.version - a.version));
+  async listCriteria(execId: string) {
+    return clone(load().criteriaSets.filter((p) => p.execId === execId).sort((a, b) => b.version - a.version));
   }
-  async savePriorities(execId: string, input: Parameters<Repository["savePriorities"]>[1]) {
+  async saveCriteria(execId: string, input: Parameters<Repository["saveCriteria"]>[1]) {
     return mutate((d) => {
-      const version = Math.max(0, ...d.priorities.filter((p) => p.execId === execId).map((p) => p.version)) + 1;
-      const p = { ...input, id: randomId("prio"), execId, version, createdAt: nowIso() };
-      d.priorities.push(p);
+      const version = Math.max(0, ...d.criteriaSets.filter((p) => p.execId === execId).map((p) => p.version)) + 1;
+      const p = { ...input, id: randomId("cset"), execId, version, createdAt: nowIso() };
+      d.criteriaSets.push(p);
       return clone(p);
     });
   }
@@ -307,8 +307,8 @@ export class DemoRepository implements Repository {
       return clone(rec);
     });
   }
-  async listOutbox(limit = 50) {
-    return clone([...load().outbox].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit));
+  async listOutbox(execId: string, limit = 50) {
+    return clone(load().outbox.filter((e) => e.execId === execId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit));
   }
   async recordEmailEvent(event: Parameters<Repository["recordEmailEvent"]>[0]) {
     mutate((d) => {

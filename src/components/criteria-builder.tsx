@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { extractCriteriaAction, saveCriteriaAction, type ExtractState } from "@/app/(app)/app/criteria-actions";
 import { criteriaMessages } from "@/i18n/messages/criteria";
+import { parseEuroAmount } from "@/lib/criteria/money";
 import { defaultQuestion } from "@/lib/criteria/question";
 import { MAX_SAVED_CRITERIA } from "@/lib/criteria/schema";
 import { buildTemplate, TEMPLATE_KEYS } from "@/lib/criteria/templates";
@@ -181,8 +182,12 @@ function Review(props: {
   function add() {
     const text = draft.trim();
     if (text.length < 2 || criteria.length >= MAX_SAVED_CRITERIA) return;
-    const base = { category: "need" as const, text };
-    onChange([...criteria, { ...base, id: randomId("crt"), level: "must", question: defaultQuestion(base, locale), answerType: "yes_no", maxEur: null, sourceQuote: null, sourcePage: null }]);
+    const maxEur = parseEuroAmount(text);
+    const base = { category: maxEur ? ("budget" as const) : ("need" as const), text };
+    onChange([
+      ...criteria,
+      { ...base, id: randomId("crt"), level: "must", question: defaultQuestion(base, locale), answerType: maxEur ? "amount" : "yes_no", maxEur, sourceQuote: null, sourcePage: null },
+    ]);
     setDraft("");
   }
 

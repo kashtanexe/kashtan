@@ -1,29 +1,28 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
+import { appMessages } from "@/i18n/messages/app";
 import { cn } from "@/lib/utils";
+import type { CriteriaSet, ExecProfile, Locale } from "@/types/domain";
 
-const STEPS = [
-  { href: "/app/onboarding/profile", label: "Profile" },
-  { href: "/app/onboarding/priorities", label: "Criteria" },
-  { href: "/app/onboarding/intake", label: "Alias & bio link" },
-];
+export const ONBOARDING_STEPS = ["profile", "criteria", "address"] as const;
+export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
-export function OnboardingSteps({ active, done }: { active: number; done: boolean[] }) {
+export function onboardingDone(exec: ExecProfile, criteria: CriteriaSet | null): Record<OnboardingStep, boolean> {
+  return { profile: Boolean(exec.title && exec.companyName), criteria: Boolean(criteria?.criteria.length), address: Boolean(exec.onboardedAt) };
+}
+
+export function OnboardingSteps({ active, done, locale }: { active: OnboardingStep; done: Record<OnboardingStep, boolean>; locale: Locale }) {
   return (
-    <ol className="mb-8 flex flex-wrap items-center gap-2">
-      {STEPS.map((s, i) => (
-        <li key={s.href} className="flex items-center gap-2">
+    <ol className="mb-6 grid grid-cols-3 gap-2">
+      {ONBOARDING_STEPS.map((step, i) => (
+        <li key={step}>
           <Link
-            href={s.href}
-            className={cn(
-              "flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium ring-1 ring-inset",
-              i === active ? "bg-brand-600 text-white ring-brand-600" : done[i] ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : "bg-white text-slate-600 ring-slate-200",
-            )}
+            href={`/app/onboarding/${step}`}
+            aria-current={step === active ? "step" : undefined}
+            className={cn("flex min-h-11 items-center gap-2 border-t-4 pt-2 text-sm font-medium", step === active ? "border-brand-600 text-brand-700" : done[step] ? "border-emerald-500 text-slate-700" : "border-slate-200 text-slate-500")}
           >
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/20 text-xs">{done[i] && i !== active ? <Check className="h-3.5 w-3.5" /> : i + 1}</span>
-            {s.label}
+            {done[step] && step !== active ? <Check className="h-4 w-4 text-emerald-600" /> : `${i + 1}.`} {appMessages[locale].onboarding.steps[step]}
           </Link>
-          {i < STEPS.length - 1 ? <span className="h-px w-6 bg-slate-200" /> : null}
         </li>
       ))}
     </ol>

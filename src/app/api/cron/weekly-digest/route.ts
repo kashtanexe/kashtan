@@ -1,9 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { digestFrom } from "@/lib/email/headers";
-import { sendEmail } from "@/lib/email/provider";
 import { isDemoMode } from "@/lib/env";
 import { isAuthorizedCron } from "@/lib/route-auth";
-import { recordDigestSent, renderDigestForExec } from "@/server/digest/build-digest";
+import { sendDigest } from "@/server/digest/build-digest";
 import { isDigestDue, weekKey } from "@/server/digest/select-due-execs";
 import { getRepo } from "@/server/repo";
 
@@ -24,9 +22,7 @@ export async function GET(req: NextRequest) {
   for (const exec of execs) {
     const already = Boolean(await repo.getDigestRun(exec.id, weekKey(now, exec.timezone)));
     if (!force && !isDigestDue(exec, now, already)) continue;
-    const { data, email } = await renderDigestForExec(exec, now);
-    await sendEmail({ kind: "weekly_digest", to: exec.email, from: digestFrom(), subject: email.subject, html: email.html, text: email.text, execId: exec.id, stream: "digests" });
-    await recordDigestSent(exec, { ...data.stats }, now);
+    await sendDigest(exec, now);
     sent.push(exec.id);
   }
   return NextResponse.json({ checked: execs.length, sent });

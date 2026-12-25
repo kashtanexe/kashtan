@@ -43,18 +43,6 @@ export interface ExecProfile {
   createdAt: string;
 }
 
-export const COMPLIANCE_OPTIONS = [
-  "SOC 2 Type II",
-  "ISO 27001",
-  "GDPR DPA",
-  "EU data residency",
-  "DORA-ready",
-  "NIS2",
-  "PCI DSS",
-  "HIPAA",
-] as const;
-export type Compliance = (typeof COMPLIANCE_OPTIONS)[number];
-
 export const CRITERION_CATEGORIES = ["need", "technical", "security", "budget", "timing"] as const;
 export type CriterionCategory = (typeof CRITERION_CATEGORIES)[number];
 
@@ -82,20 +70,15 @@ export interface Criterion {
 
 export type CriteriaSource = "manual" | "template" | "sentence" | "document";
 
-export interface ExecPriorities {
+/** Everything a pitch is checked against. Each save creates a new version. */
+export interface CriteriaSet {
   id: string;
   execId: string;
   version: number;
-  quarter: string;
-  priorities: string[];
-  narrative: string;
-  budgetMinEur: number;
-  budgetMaxEur: number;
-  requiredCompliance: string[];
-  dealbreakers: string[];
-  /** Empty on versions saved before criteria existed. */
   criteria: Criterion[];
-  criteriaSource: CriteriaSource;
+  source: CriteriaSource;
+  /** Words that rule a vendor out wherever they appear. */
+  dealbreakers: string[];
   createdAt: string;
 }
 
@@ -121,6 +104,7 @@ export const PITCH_STATUSES = [
   "brief_submitted",
   "awaiting_payment",
   "scoring",
+  "needs_info",
   "surfaced",
   "filtered",
   "accepted",
@@ -140,6 +124,8 @@ export interface Pitch {
   source: PitchSource;
   status: PitchStatus;
   token: string;
+  /** Language used with this vendor. */
+  locale: Locale;
   fastTrack: boolean;
   subject: string;
   originalSnippet: string;
@@ -153,84 +139,76 @@ export interface Pitch {
   updatedAt: string;
 }
 
-export const ACV_BANDS = [
-  { value: "lt10k", label: "Under €10k", midpointEur: 7_500, maxEur: 10_000 },
-  { value: "10-25k", label: "€10k – €25k", midpointEur: 17_500, maxEur: 25_000 },
-  { value: "25-50k", label: "€25k – €50k", midpointEur: 37_500, maxEur: 50_000 },
-  { value: "50-100k", label: "€50k – €100k", midpointEur: 75_000, maxEur: 100_000 },
-  { value: "100-250k", label: "€100k – €250k", midpointEur: 175_000, maxEur: 250_000 },
-  { value: "gt250k", label: "€250k+", midpointEur: 350_000, maxEur: 1_000_000 },
-] as const;
-export type AcvBand = (typeof ACV_BANDS)[number]["value"];
+export const ANSWER_CHOICES = ["yes", "partly", "no"] as const;
+export type AnswerChoice = (typeof ANSWER_CHOICES)[number];
 
-export const TIMELINES = [
-  { value: "this_quarter", label: "Live this quarter" },
-  { value: "next_quarter", label: "Next quarter" },
-  { value: "6_12_months", label: "6–12 months" },
-  { value: "exploratory", label: "Exploratory / no fixed date" },
-] as const;
-export type Timeline = (typeof TIMELINES)[number]["value"];
+export interface CriterionAnswer {
+  criterionId: string;
+  /** The question as the vendor saw it. */
+  question: string;
+  choice: AnswerChoice | null;
+  text: string;
+}
 
 export interface PitchAnswers {
   pitchId: string;
   contactName: string;
   companyName: string;
   oneLiner: string;
-  acvBand: AcvBand;
-  timeline: Timeline;
-  compliance: string[];
+  /** Estimated yearly price. */
+  priceEur: number;
   proofUrl: string;
   proofText: string;
+  answers: CriterionAnswer[];
+  /** One round of extra questions, when an indispensable point stayed unclear. */
+  followUp: FollowUp | null;
   createdAt: string;
 }
 
-export interface HardGateCheck {
-  gate: "budget" | "compliance" | "dealbreaker";
-  passed: boolean;
-  detail: string;
+export interface FollowUp {
+  items: { criterionId: string; question: string; reply: string }[];
+  askedAt: string;
+  answeredAt: string | null;
 }
 
-export interface HardGateResult {
-  passed: boolean;
-  checks: HardGateCheck[];
-  failures: HardGateCheck[];
+export const VERDICTS = ["met", "partly", "not_met", "unproven"] as const;
+export type Verdict = (typeof VERDICTS)[number];
+
+export interface CriterionVerdict {
+  criterionId: string;
+  category: CriterionCategory;
+  text: string;
+  level: "must" | "nice";
+  verdict: Verdict;
+  /** The vendor's own words, copied exactly. Never written by the AI. */
+  evidence: string | null;
 }
 
-export interface SubScores {
-  problemFit: number; // 0-25
-  timing: number; // 0-25
-  proof: number; // 0-25
-  readiness: number; // 0-25
-}
+export type FilterReason =
+  | { kind: "must_not_met"; criterionId: string; text: string }
+  | { kind: "dealbreaker"; word: string }
+  | { kind: "injection" };
 
 export type RecommendedAction = "accept" | "review" | "pass";
 
 export interface PitchScore {
   pitchId: string;
-  hardGates: HardGateResult;
-  subScores: SubScores;
   total: number;
+  verdicts: CriterionVerdict[];
+  /** Any entry here keeps the pitch out of the inbox, whatever the total. */
+  filterReasons: FilterReason[];
+  /** Two short lines in the exec's language. */
   tldr: string[];
-  pros: string[];
-  cons: string[];
   recommendedAction: RecommendedAction;
-  rationale: string;
-  injectionSuspected: boolean;
   scorer: "claude" | "heuristic";
   model: string;
   promptVersion: string;
-  prioritiesVersion: number;
+  criteriaVersion: number;
   createdAt: string;
 }
 
-export const PASS_REASONS = [
-  { value: "not_priority", label: "Not a priority this quarter" },
-  { value: "have_solution", label: "Already have a solution" },
-  { value: "budget", label: "No budget for this" },
-  { value: "wrong_person", label: "Wrong person / team" },
-  { value: "not_credible", label: "Not convinced by the proof" },
-] as const;
-export type PassReason = (typeof PASS_REASONS)[number]["value"];
+export const PASS_REASONS = ["not_priority", "have_solution", "budget", "wrong_person", "not_credible"] as const;
+export type PassReason = (typeof PASS_REASONS)[number];
 
 export interface Decision {
   id: string;

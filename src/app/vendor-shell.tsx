@@ -1,16 +1,26 @@
+import Link from "next/link";
+import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
-import { DemoBadge } from "@/components/demo-badge";
+import { vendorMessages } from "@/i18n/messages/vendor";
+import { setLocaleAction } from "@/i18n/actions";
+import { getLocale } from "@/i18n/server";
 
-export function VendorShell({ children }: { children: React.ReactNode }) {
+export async function VendorShell({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
+  const m = vendorMessages[locale].shell;
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
-      <header className="mx-auto flex max-w-3xl items-center justify-between px-4 py-5">
+    <div className="min-h-screen bg-slate-50">
+      <header className="mx-auto flex max-w-2xl items-center justify-between px-4 py-5">
         <Logo />
-        <DemoBadge />
+        <LanguageSwitch locale={locale} action={setLocaleAction} />
       </header>
-      <main className="mx-auto max-w-3xl px-4 pb-20">{children}</main>
-      <footer className="mx-auto max-w-3xl px-4 pb-10 text-center text-xs text-slate-400">
-        Powered by FILTR · Any Fast-Track fee goes to FILTR, never to the executive · <a href="/for-vendors" className="underline">How this works</a>
+      <main className="mx-auto max-w-2xl px-4 pb-12">{children}</main>
+      <footer className="mx-auto max-w-2xl px-4 pb-10 text-center text-xs text-slate-500">
+        {m.poweredBy}.{" "}
+        <Link href="/for-vendors" className="underline">
+          {m.how}
+        </Link>
+        . {m.feeNote}
       </footer>
     </div>
   );

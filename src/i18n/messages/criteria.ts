@@ -6,7 +6,7 @@ export type ExtractError = DocumentError | "short" | "nothing_found" | "failed" 
 
 const en = {
   title: "What you want from a vendor",
-  intro: "Pick one way to start. You then sort each line with one tap. Vendors never see your list or your budget.",
+  intro: "Pick one way to start. You then sort each line with one tap. Vendors get questions, but never see which points are must haves, nor your budget.",
   categories: { need: "Your need", technical: "Technical", security: "Security and compliance", budget: "Budget", timing: "Timing" } as Record<CriterionCategory, string>,
   levels: { must: "Must have", nice: "Nice to have", ignore: "Ignore" } as Record<CriterionLevel, string>,
   document: {
@@ -56,6 +56,14 @@ const en = {
   saved: "Your criteria are saved. New vendor emails are checked against them.",
   next: "Next: your FILTR address",
   invalid: "Your criteria could not be saved. Check that no line is empty.",
+  suggestions: {
+    title: "Suggested from your decisions",
+    apply: "Apply",
+    lower_ceiling: (_text: string, amount: string, count: number) => `You declined ${count} offers as too expensive. Lower your maximum to ${amount}?`,
+    make_must: (text: string, _amount: string, count: number) => `You declined ${count} offers without "${text}". Make it a must have?`,
+    make_nice: (text: string, _amount: string, count: number) => `You accepted ${count} offers without "${text}". Make it only nice to have?`,
+    priceText: (amount: string) => `At most ${amount} per year`,
+  },
   history: "Previous versions",
   current: "current",
   versionLine: (n: number, source: string) => `${n} criteria, ${source}`,
@@ -64,7 +72,7 @@ const en = {
 
 const fr: typeof en = {
   title: "Ce que vous attendez d'un fournisseur",
-  intro: "Choisissez un point de départ. Vous triez ensuite chaque ligne d'un geste. Les fournisseurs ne voient jamais votre liste ni votre budget.",
+  intro: "Choisissez un point de départ. Vous triez ensuite chaque ligne d'un geste. Les fournisseurs reçoivent des questions, mais ne voient jamais quels points sont indispensables, ni votre budget.",
   categories: { need: "Votre besoin", technical: "Technique", security: "Sécurité et conformité", budget: "Budget", timing: "Calendrier" },
   levels: { must: "Indispensable", nice: "Souhaité", ignore: "Ignorer" },
   document: {
@@ -114,6 +122,14 @@ const fr: typeof en = {
   saved: "Vos critères sont enregistrés. Les nouveaux emails de fournisseurs sont comparés à cette liste.",
   next: "Suite : votre adresse FILTR",
   invalid: "Vos critères n'ont pas pu être enregistrés. Vérifiez qu'aucune ligne n'est vide.",
+  suggestions: {
+    title: "Conseillé d'après vos décisions",
+    apply: "Appliquer",
+    lower_ceiling: (_text, amount, count) => `Vous avez refusé ${count} offres trop chères. Baisser votre maximum à ${amount} ?`,
+    make_must: (text, _amount, count) => `Vous avez refusé ${count} offres sans « ${text} ». En faire un critère indispensable ?`,
+    make_nice: (text, _amount, count) => `Vous avez accepté ${count} offres sans « ${text} ». En faire un simple souhait ?`,
+    priceText: (amount) => `Au maximum ${amount} par an`,
+  },
   history: "Versions précédentes",
   current: "actuelle",
   versionLine: (n, source) => `${n} critères, ${source}`,

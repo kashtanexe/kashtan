@@ -4,7 +4,7 @@ import { randomId } from "@/lib/utils";
 import type {
   Decision,
   DigestRun,
-  ExecPriorities,
+  CriteriaSet,
   ExecProfile,
   InboundEmail,
   Organization,
@@ -134,20 +134,20 @@ export class SupabaseRepository implements Repository {
     return (await this.getExec(id))!;
   }
 
-  // ----- priorities ------------------------------------------------------------
-  async getCurrentPriorities(execId: string) {
-    return fromRow<ExecPriorities>(
-      check(await this.db.from("exec_priorities").select("*").eq("exec_id", execId).order("version", { ascending: false }).limit(1).maybeSingle()),
+  // ----- criteria ------------------------------------------------------------
+  async getCurrentCriteria(execId: string) {
+    return fromRow<CriteriaSet>(
+      check(await this.db.from("criteria_sets").select("*").eq("exec_id", execId).order("version", { ascending: false }).limit(1).maybeSingle()),
     );
   }
-  async listPriorities(execId: string) {
-    return fromRows<ExecPriorities>(check(await this.db.from("exec_priorities").select("*").eq("exec_id", execId).order("version", { ascending: false })));
+  async listCriteria(execId: string) {
+    return fromRows<CriteriaSet>(check(await this.db.from("criteria_sets").select("*").eq("exec_id", execId).order("version", { ascending: false })));
   }
-  async savePriorities(execId: string, input: Omit<ExecPriorities, "id" | "execId" | "version" | "createdAt">) {
-    const current = await this.getCurrentPriorities(execId);
+  async saveCriteria(execId: string, input: Omit<CriteriaSet, "id" | "execId" | "version" | "createdAt">) {
+    const current = await this.getCurrentCriteria(execId);
     const version = (current?.version ?? 0) + 1;
-    return fromRow<ExecPriorities>(
-      check(await this.db.from("exec_priorities").insert(toRow({ ...input, id: randomId("prio"), execId, version })).select().single()),
+    return fromRow<CriteriaSet>(
+      check(await this.db.from("criteria_sets").insert(toRow({ ...input, id: randomId("cset"), execId, version })).select().single()),
     )!;
   }
 
@@ -302,8 +302,8 @@ export class SupabaseRepository implements Repository {
   async logOutbox(email: Omit<OutboxEmail, "id" | "createdAt">) {
     return fromRow<OutboxEmail>(check(await this.db.from("outbox_emails").insert(toRow({ ...email, id: randomId("out") })).select().single()))!;
   }
-  async listOutbox(limit = 50) {
-    return fromRows<OutboxEmail>(check(await this.db.from("outbox_emails").select("*").order("created_at", { ascending: false }).limit(limit)));
+  async listOutbox(execId: string, limit = 50) {
+    return fromRows<OutboxEmail>(check(await this.db.from("outbox_emails").select("*").eq("exec_id", execId).order("created_at", { ascending: false }).limit(limit)));
   }
   async recordEmailEvent(event: { type: string; email: string; providerMessageId?: string; payload: unknown }) {
     check(await this.db.from("email_events").insert(toRow(event)));

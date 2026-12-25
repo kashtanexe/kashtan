@@ -4,6 +4,7 @@ import { askStructured } from "@/lib/ai/structured";
 import { features, models } from "@/lib/env";
 import { defaultQuestion } from "@/lib/criteria/question";
 import { MAX_EXTRACTED_CRITERIA } from "@/lib/criteria/schema";
+import { squash } from "@/lib/text";
 import { randomId } from "@/lib/utils";
 import { CRITERION_ANSWER_TYPES, CRITERION_CATEGORIES, type Criterion, type Locale } from "@/types/domain";
 import type { ClientDocument, DocumentPage } from "./document";
@@ -110,7 +111,7 @@ export function toCriteria(items: Extracted[], locale: Locale, pages: DocumentPa
       text,
       level: it.level,
       question: it.question.trim().slice(0, 400) || defaultQuestion({ category: it.category, text }, locale),
-      answerType: it.category === "budget" ? "amount" : it.answer_type,
+      answerType: max ? "amount" : it.answer_type,
       maxEur: max || null,
       sourceQuote: source.quote,
       sourcePage: source.page,
@@ -120,7 +121,7 @@ export function toCriteria(items: Extracted[], locale: Locale, pages: DocumentPa
   return out;
 }
 
-const squash = (s: string) => s.normalize("NFKC").replace(/[’]/g, "'").replace(/[\s\u00ad]+/g, "").toLowerCase();
+
 
 function locate(quote: string | null, page: number | null, pages: DocumentPage[] | null): { quote: string | null; page: number | null } {
   const q = quote?.trim().slice(0, 600);

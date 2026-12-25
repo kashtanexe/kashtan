@@ -1,6 +1,6 @@
 {
-  "name": "gatekeeperai",
-  "version": "0.1.0",
+  "name": "filtr",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",

@@ -4,6 +4,7 @@ import type { PitchStatus } from "@/types/domain";
  * Single source of truth for pitch lifecycle transitions.
  *
  * received → challenged → brief_submitted → (awaiting_payment) → scoring → surfaced | filtered
+ *   scoring → needs_info (one follow-up question) → scoring
  *   surfaced/filtered → accepted | passed ; surfaced → expired (→ refunded)
  */
 export const TRANSITIONS: Record<PitchStatus, readonly PitchStatus[]> = {
@@ -11,7 +12,8 @@ export const TRANSITIONS: Record<PitchStatus, readonly PitchStatus[]> = {
   challenged: ["brief_submitted", "expired"],
   brief_submitted: ["awaiting_payment", "scoring"],
   awaiting_payment: ["scoring", "brief_submitted", "expired"],
-  scoring: ["surfaced", "filtered"],
+  scoring: ["surfaced", "filtered", "needs_info"],
+  needs_info: ["scoring", "filtered"],
   surfaced: ["accepted", "passed", "expired"],
   filtered: ["surfaced", "accepted", "passed"],
   accepted: [],
@@ -57,17 +59,3 @@ export function isTerminal(s: PitchStatus): boolean {
 export function isAwaitingExec(s: PitchStatus): boolean {
   return s === "surfaced";
 }
-
-export const STATUS_LABEL: Record<PitchStatus, string> = {
-  received: "Received",
-  challenged: "Challenge sent",
-  brief_submitted: "Brief submitted",
-  awaiting_payment: "Awaiting payment",
-  scoring: "Scoring",
-  surfaced: "In inbox",
-  filtered: "Filtered",
-  accepted: "Accepted",
-  passed: "Passed",
-  expired: "Expired",
-  refunded: "Refunded",
-};

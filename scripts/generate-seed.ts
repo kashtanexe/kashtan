@@ -12,6 +12,8 @@ const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 const snake = (k: string) => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
+const JSON_COLUMNS = new Set(["criteria", "answers", "verdicts", "filterReasons", "followUp"]);
+
 function lit(v: unknown, col: string): string {
   if (v === null || v === undefined) return "null";
   if (typeof v === "boolean" || typeof v === "number") return String(v);
@@ -22,7 +24,7 @@ function lit(v: unknown, col: string): string {
     }
     return q(v);
   }
-  if (Array.isArray(v) && v.every((x) => typeof x === "string")) return v.length ? `array[${v.map((x) => q(x as string)).join(", ")}]::text[]` : `'{}'::text[]`;
+  if (!JSON_COLUMNS.has(col) && Array.isArray(v) && v.every((x) => typeof x === "string")) return v.length ? `array[${v.map((x) => q(x as string)).join(", ")}]::text[]` : `'{}'::text[]`;
   return `${q(JSON.stringify(v))}::jsonb`;
 }
 
@@ -61,7 +63,7 @@ const sql = [
     "intake_aliases",
     seed.execs.map((e) => ({ execId: e.id, localPart: e.aliasLocalPart, secret: e.aliasSecret })),
   ),
-  insert("exec_priorities", seed.priorities),
+  insert("criteria_sets", seed.criteriaSets),
   insert("vendors", seed.vendors),
   insert("vendor_contacts", seed.contacts),
   insert("inbound_emails", seed.inbound),

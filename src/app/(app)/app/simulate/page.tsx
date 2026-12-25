@@ -1,115 +1,94 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, ShieldX } from "lucide-react";
+import { notFound } from "next/navigation";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
-import { forwardingAddress, publicAlias } from "@/lib/email/headers";
-import { getCurrentExec } from "@/server/auth";
-import { SAMPLE_KEYS, SAMPLE_META, type SampleKey } from "@/server/intake/samples";
+import { appMessages, outcomeLabel } from "@/i18n/messages/app";
+import { titled } from "@/i18n/metadata";
+import { getLocale } from "@/i18n/server";
+import { isDemoMode } from "@/lib/env";
+import { SAMPLE_KEYS } from "@/server/intake/samples";
 import { briefUrl } from "@/server/pitches/links";
 import { simulateInboundAction } from "../actions";
 import { PageHeader } from "../page-header";
 
-export const metadata = { title: "Simulate inbound email" };
+export const generateMetadata = titled((m) => m.simulate.title);
 
-export default async function SimulatePage({ searchParams }: { searchParams: Promise<{ sample?: string; outcome?: string; detail?: string; pitch?: string }> }) {
+export default async function SimulatePage({ searchParams }: { searchParams: Promise<{ sample?: string; outcome?: string; pitch?: string }> }) {
+  if (!isDemoMode()) notFound();
   const sp = await searchParams;
-  const exec = await getCurrentExec();
-  const ok = sp.outcome === "challenge_sent";
+  const locale = await getLocale();
+  const m = appMessages[locale].simulate;
   return (
     <div>
-      <PageHeader
-        title="Simulate inbound email"
-        description="Fire a real-shaped Postmark inbound payload through the exact same pipeline the webhook uses: classify → verify forwarder → extract original sender → loop guard → triage → challenge."
-      />
-
+      <PageHeader title={m.title} description={m.description} />
       {sp.outcome ? (
-        <Card className={`mb-6 ${ok ? "border-emerald-200" : "border-rose-200"}`}>
-          <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center">
-            {ok ? <CheckCircle2 className="h-8 w-8 shrink-0 text-emerald-600" /> : <ShieldX className="h-8 w-8 shrink-0 text-rose-600" />}
-            <div className="flex-1">
-              <div className="font-semibold">
-                {SAMPLE_META[sp.sample as SampleKey]?.label}: {sp.outcome.replace(/_/g, " ")}
-              </div>
-              <div className="text-sm text-slate-600">{sp.detail}</div>
-            </div>
+        <Card className="mb-6" role="status">
+          <CardContent className="space-y-3 p-5">
+            <p className="font-semibold">{outcomeLabel(sp.outcome, locale)}</p>
             <div className="flex flex-wrap gap-2">
-              {ok ? (
+              {sp.pitch ? (
                 <>
-                  <Link href="/app/outbox" className={buttonVariants({ variant: "outline", size: "sm" })}>
-                    See the challenge email
+                  <a href={briefUrl(sp.pitch)} target="_blank" rel="noreferrer" className={buttonVariants()}>
+                    {m.seeQuestions}
+                  </a>
+                  <Link href="/app/outbox" className={buttonVariants({ variant: "outline" })}>
+                    {m.seeEmail}
                   </Link>
-                  {sp.pitch ? (
-                    <a href={briefUrl(sp.pitch)} target="_blank" rel="noreferrer" className={buttonVariants({ size: "sm" })}>
-                      Open the vendor brief <ArrowRight className="h-4 w-4" />
-                    </a>
-                  ) : null}
                 </>
               ) : (
-                <Link href="/app/activity" className={buttonVariants({ variant: "outline", size: "sm" })}>
-                  See intake log
+                <Link href="/app/activity" className={buttonVariants({ variant: "outline" })}>
+                  {m.seeLog}
                 </Link>
               )}
             </div>
           </CardContent>
         </Card>
       ) : null}
-
-      <form action={simulateInboundAction} className="grid gap-6 lg:grid-cols-[1fr_340px]">
-        <Card>
-          <CardHeader>
-            <CardTitle>1. Pick a scenario</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-2 sm:grid-cols-2">
-            {SAMPLE_KEYS.map((k, i) => (
-              <label key={k} className="flex cursor-pointer gap-3 rounded-lg border border-slate-200 p-3 hover:border-brand-300 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/50">
-                <input type="radio" name="sample" value={k} defaultChecked={sp.sample ? sp.sample === k : i === 0} className="mt-1 accent-brand-600" />
+      <form action={simulateInboundAction} className="space-y-6">
+        <fieldset>
+          <legend className="field-label">{m.pick}</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {SAMPLE_KEYS.map((key, i) => (
+              <label key={key} className="flex cursor-pointer gap-3 rounded-xl border border-slate-200 bg-white p-4 has-[:checked]:border-brand-500 has-[:checked]:ring-1 has-[:checked]:ring-brand-500">
+                <input type="radio" name="sample" value={key} defaultChecked={sp.sample ? sp.sample === key : i === 0} className="mt-1 accent-brand-600" />
                 <span>
-                  <span className="block text-sm font-medium">{SAMPLE_META[k].label}</span>
-                  <span className="block text-xs text-slate-500">{SAMPLE_META[k].description}</span>
-                  <span className="mt-1 block text-[11px] font-medium text-slate-400">Expected: {SAMPLE_META[k].expect}</span>
+                  <span className="block text-sm font-medium">{m.samples[key]![0]}</span>
+                  <span className="block text-sm text-slate-500">{m.samples[key]![1]}</span>
                 </span>
               </label>
             ))}
+          </div>
+        </fieldset>
+        <Card>
+          <CardContent className="p-5">
+            <details>
+              <summary className="cursor-pointer font-medium">{m.custom}</summary>
+              <p className="mt-1 text-sm text-slate-500">{m.customHint}</p>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="vendorName">{m.name}</Label>
+                  <Input id="vendorName" name="vendorName" />
+                </div>
+                <div>
+                  <Label htmlFor="vendorEmail">{m.email}</Label>
+                  <Input id="vendorEmail" name="vendorEmail" type="email" />
+                </div>
+                <div className="sm:col-span-2">
+                  <Label htmlFor="subject">{m.subject}</Label>
+                  <Input id="subject" name="subject" />
+                </div>
+                <div className="sm:col-span-2">
+                  <Label htmlFor="body">{m.body}</Label>
+                  <Textarea id="body" name="body" rows={4} />
+                </div>
+              </div>
+            </details>
           </CardContent>
         </Card>
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>2. Optional: customise the cold email</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-xs text-slate-500">Leave blank for a random realistic vendor. Each sender is challenged at most once per 30 days.</p>
-              <div>
-                <Label htmlFor="vendorName">Vendor name</Label>
-                <Input id="vendorName" name="vendorName" placeholder="e.g. Sophie Laurent" />
-              </div>
-              <div>
-                <Label htmlFor="vendorEmail">Vendor email</Label>
-                <Input id="vendorEmail" name="vendorEmail" type="email" placeholder="sophie@cyberlynx.eu" />
-              </div>
-              <div>
-                <Label htmlFor="subject">Subject</Label>
-                <Input id="subject" name="subject" placeholder="Quick question about DORA" />
-              </div>
-              <div>
-                <Label htmlFor="body">Body</Label>
-                <Textarea id="body" name="body" rows={4} placeholder="Hi Claire, …" />
-              </div>
-              <Button type="submit" className="w-full">
-                Send to {exec.fullName.split(" ")[0]}&apos;s alias
-              </Button>
-            </CardContent>
-          </Card>
-          <Card className="p-4 text-xs text-slate-500">
-            <div>
-              Forwarding address: <span className="font-mono text-slate-700">{forwardingAddress(exec.aliasLocalPart, exec.aliasSecret)}</span>
-            </div>
-            <div className="mt-1">
-              Public alias: <span className="font-mono text-slate-700">{publicAlias(exec.aliasLocalPart)}</span>
-            </div>
-          </Card>
-        </div>
+        <Button type="submit" size="lg" className="w-full sm:w-auto">
+          {m.submit}
+        </Button>
       </form>
     </div>
   );

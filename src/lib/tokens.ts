@@ -8,7 +8,7 @@ function secret(): string {
   if (!isDemoMode() && process.env.NODE_ENV === "production") {
     throw new Error("TOKEN_SECRET must be set outside demo mode");
   }
-  return "gatekeeperai-demo-secret-change-me";
+  return "filtr-demo-secret-change-me";
 }
 
 const b64url = (b: Buffer | string) => Buffer.from(b).toString("base64url");

@@ -2,70 +2,45 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, BellRing, Database, Filter, FlaskConical, Inbox, Rocket, Send, Settings, Users } from "lucide-react";
+import { Activity, Filter, Inbox, Settings, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export function AppNav({ counts, demo, pro }: { counts: { inbox: number; filtered: number }; demo: boolean; pro: boolean }) {
+const ITEMS = [
+  { key: "inbox", href: "/app", icon: Inbox, also: ["/app/pitches"] },
+  { key: "filtered", href: "/app/filtered", icon: Filter, also: [] },
+  { key: "activity", href: "/app/activity", icon: Activity, also: ["/app/outbox", "/app/digest"] },
+  { key: "team", href: "/app/team", icon: Users, also: [] },
+  { key: "settings", href: "/app/settings", icon: Settings, also: ["/app/onboarding"] },
+] as const;
+
+/** Side menu on a computer, bar at the bottom on a phone. */
+export function AppNav({ waiting, labels, variant }: { waiting: number; labels: Record<(typeof ITEMS)[number]["key"], string>; variant: "side" | "bottom" }) {
   const path = usePathname();
-  const groups: { title?: string; items: { href: string; label: string; icon: typeof Inbox; count?: number; exact?: boolean }[] }[] = [
-    {
-      items: [
-        { href: "/app", label: "Inbox", icon: Inbox, count: counts.inbox, exact: true },
-        { href: "/app/filtered", label: "Filtered", icon: Filter, count: counts.filtered },
-        { href: "/app/activity", label: "Intake activity", icon: Activity },
-        { href: "/app/digest", label: "Friday digest", icon: BellRing },
-      ],
-    },
-    {
-      title: pro ? "Team · Pro" : "Team",
-      items: [
-        { href: "/app/team", label: "Team", icon: Users, exact: true },
-        { href: "/app/team/vendors", label: "Vendor database", icon: Database },
-      ],
-    },
-    {
-      title: "Setup",
-      items: [
-        { href: "/app/onboarding", label: "Onboarding", icon: Rocket },
-        { href: "/app/settings", label: "Settings", icon: Settings },
-      ],
-    },
-  ];
-  if (demo) {
-    groups.push({
-      title: "Demo tools",
-      items: [
-        { href: "/app/simulate", label: "Simulate inbound email", icon: FlaskConical },
-        { href: "/app/outbox", label: "Outbox", icon: Send },
-      ],
-    });
-  } else {
-    groups.push({ title: "Email", items: [{ href: "/app/outbox", label: "Sent emails", icon: Send }] });
-  }
+  const bottom = variant === "bottom";
   return (
-    <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:gap-4 lg:overflow-visible lg:pb-0">
-      {groups.map((g, i) => (
-        <div key={i} className="flex gap-1 lg:flex-col">
-          {g.title ? <div className="hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 lg:block">{g.title}</div> : null}
-          {g.items.map((it) => {
-            const active = it.exact ? path === it.href : path.startsWith(it.href);
-            return (
-              <Link
-                key={it.href}
-                href={it.href}
-                className={cn(
-                  "flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                  active ? "bg-brand-50 text-brand-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-                )}
-              >
-                <it.icon className="h-4 w-4" />
-                <span className="whitespace-nowrap">{it.label}</span>
-                {it.count ? <span className={cn("ml-auto rounded-full px-1.5 text-xs tabular-nums", active ? "bg-brand-100" : "bg-slate-100")}>{it.count}</span> : null}
-              </Link>
-            );
-          })}
-        </div>
-      ))}
+    <nav className={bottom ? "fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden" : "flex flex-col gap-1 px-3"}>
+      {ITEMS.map(({ key, href, icon: Icon, also }) => {
+        const active = href === "/app" ? path === href || path.startsWith(also[0]!) : [href, ...also].some((p) => path.startsWith(p));
+        return (
+          <Link
+            key={key}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "font-medium transition-colors",
+              bottom ? "relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px]" : "flex items-center gap-3 rounded-lg px-3 py-2 text-sm",
+              active ? "text-brand-700" : "text-slate-600 hover:text-slate-900",
+              !bottom && (active ? "bg-brand-50" : "hover:bg-slate-100"),
+            )}
+          >
+            <Icon className={bottom ? "h-5 w-5" : "h-4 w-4"} />
+            {labels[key]}
+            {key === "inbox" && waiting > 0 ? (
+              <span className={cn("rounded-full bg-brand-600 px-1.5 text-xs tabular-nums text-white", bottom ? "absolute left-1/2 top-1 ml-2 text-[10px]" : "ml-auto")}>{waiting}</span>
+            ) : null}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

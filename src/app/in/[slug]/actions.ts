@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { getLocale } from "@/i18n/server";
 import { isDemoMode } from "@/lib/env";
 import { checkLoopGuard } from "@/server/intake/loop-guard";
 import { startPitchFromLink } from "@/server/pitches/create-pitch";
@@ -17,6 +18,7 @@ export async function startPitchAction(slug: string, formData: FormData) {
   const repo = getRepo();
   const exec = await repo.getExecBySlug(slug);
   if (!exec) redirect("/");
+  if (!exec.onboardedAt || !(await repo.getCurrentCriteria(exec.id))) redirect(`/in/${slug}?error=not_ready`);
   const parsed = Schema.safeParse({ name: formData.get("name"), email: formData.get("email"), company: formData.get("company") });
   if (!parsed.success) redirect(`/in/${slug}?error=invalid`);
   if (String(formData.get("website") ?? "")) redirect(`/in/${slug}?sent=1`); // honeypot
@@ -30,8 +32,8 @@ export async function startPitchAction(slug: string, formData: FormData) {
   });
   if (!guard.allowed) redirect(`/in/${slug}?error=${guard.reason}`);
 
-  const { pitch, briefUrl } = await startPitchFromLink({ exec, email, name, company });
+  const { briefUrl } = await startPitchFromLink({ exec, email, name, company, locale: await getLocale() });
   // In demo mode there is no inbox to check: go straight to the brief.
   if (isDemoMode()) redirect(briefUrl.replace(/^https?:\/\/[^/]+/, ""));
-  redirect(`/in/${slug}?sent=1&p=${pitch.id}`);
+  redirect(`/in/${slug}?sent=1`);
 }

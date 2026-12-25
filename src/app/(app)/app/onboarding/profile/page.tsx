@@ -1,66 +1,74 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
+import { appMessages } from "@/i18n/messages/app";
+import { titled } from "@/i18n/metadata";
+import { getLocale } from "@/i18n/server";
 import { appUrl } from "@/lib/env";
 import { TIMEZONES } from "@/lib/timezones";
 import { getCurrentExec } from "@/server/auth";
 import { getRepo } from "@/server/repo";
 import { saveProfileAction } from "../../actions";
 import { Notice, PageHeader } from "../../page-header";
-import { OnboardingSteps } from "../steps";
+import { onboardingDone, OnboardingSteps } from "../steps";
 
-export const metadata = { title: "Profile" };
+export const generateMetadata = titled((m) => m.onboarding.profile.title);
 
 export default async function ProfileStep({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const sp = await searchParams;
-  const exec = await getCurrentExec();
-  const priorities = await getRepo().getCurrentPriorities(exec.id);
+  const [exec, locale] = await Promise.all([getCurrentExec(), getLocale()]);
+  const done = onboardingDone(exec, await getRepo().getCurrentCriteria(exec.id));
+  const m = appMessages[locale].onboarding.profile;
   return (
     <div>
-      <PageHeader title="Your profile" description="Shown on your public Pitch Me page (except your email)." />
-      <OnboardingSteps active={0} done={[Boolean(exec.title), Boolean(priorities), Boolean(exec.onboardedAt)]} />
-      {sp.error === "slug" ? <Notice tone="error">That link is taken. Try another.</Notice> : null}
+      <OnboardingSteps active="profile" done={done} locale={locale} />
+      <PageHeader title={m.title} description={m.description} />
+      {sp.error === "slug" ? <Notice tone="error">{m.slugTaken}</Notice> : null}
       <Card>
-        <CardContent className="p-6">
+        <CardContent className="p-5 sm:p-6">
           <form action={saveProfileAction} className="grid gap-5 sm:grid-cols-2">
             <div>
-              <Label htmlFor="fullName">Full name</Label>
-              <Input id="fullName" name="fullName" defaultValue={exec.fullName} required />
+              <Label htmlFor="fullName">{m.fullName}</Label>
+              <Input id="fullName" name="fullName" defaultValue={exec.fullName} required maxLength={80} autoComplete="name" />
             </div>
             <div>
-              <Label htmlFor="title">Title</Label>
-              <Input id="title" name="title" defaultValue={exec.title} placeholder="Chief Information Security Officer" />
+              <Label htmlFor="title">{m.jobTitle}</Label>
+              <Input id="title" name="title" defaultValue={exec.title} required maxLength={80} placeholder={m.jobPlaceholder} autoComplete="organization-title" />
             </div>
             <div>
-              <Label htmlFor="companyName">Company</Label>
-              <Input id="companyName" name="companyName" defaultValue={exec.companyName} />
+              <Label htmlFor="companyName">{m.company}</Label>
+              <Input id="companyName" name="companyName" defaultValue={exec.companyName} required maxLength={80} autoComplete="organization" />
             </div>
             <div>
-              <Label htmlFor="companySize">Company size & sector</Label>
-              <Input id="companySize" name="companySize" defaultValue={exec.companySize} placeholder="~2,000 employees · EU fintech" />
+              <Label htmlFor="companySize">
+                {m.size} ({appMessages[locale].common.optional})
+              </Label>
+              <Input id="companySize" name="companySize" defaultValue={exec.companySize} maxLength={80} placeholder={m.sizePlaceholder} />
             </div>
             <div>
-              <Label htmlFor="timezone">Timezone</Label>
+              <Label htmlFor="slug">{m.link}</Label>
+              <Input id="slug" name="slug" defaultValue={exec.slug} maxLength={48} autoCapitalize="none" />
+              <p className="field-hint break-all">
+                {appUrl().replace(/^https?:\/\//, "")}/in/{exec.slug}
+              </p>
+            </div>
+            <div>
+              <Label htmlFor="timezone">{appMessages[locale].settings.timezone}</Label>
               <Select id="timezone" name="timezone" defaultValue={exec.timezone}>
                 {[...new Set([exec.timezone, ...TIMEZONES])].map((tz) => (
                   <option key={tz}>{tz}</option>
                 ))}
               </Select>
             </div>
-            <div>
-              <Label htmlFor="slug">Pitch Me link</Label>
-              <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 pl-3 text-sm text-slate-500">
-                <span className="whitespace-nowrap">{appUrl().replace(/^https?:\/\//, "")}/in/</span>
-                <Input id="slug" name="slug" defaultValue={exec.slug} className="rounded-l-none border-0 border-l" />
-              </div>
-            </div>
             <div className="sm:col-span-2">
-              <Label htmlFor="bio">Note to vendors</Label>
-              <Textarea id="bio" name="bio" defaultValue={exec.bio} rows={3} maxLength={400} placeholder="I read every pitch that clears my brief, usually within a week." />
+              <Label htmlFor="bio">
+                {m.bio} ({appMessages[locale].common.optional})
+              </Label>
+              <Textarea id="bio" name="bio" defaultValue={exec.bio} rows={3} maxLength={400} placeholder={m.bioPlaceholder} />
             </div>
-            <div className="sm:col-span-2">
-              <Button type="submit">Save & continue</Button>
-            </div>
+            <Button type="submit" size="lg" className="sm:col-span-2 sm:w-fit">
+              {m.submit}
+            </Button>
           </form>
         </CardContent>
       </Card>

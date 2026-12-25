@@ -1,40 +1,36 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Circle } from "lucide-react";
+import { CheckCircle2, ChevronRight, Circle } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { appMessages } from "@/i18n/messages/app";
+import { titled } from "@/i18n/metadata";
+import { getLocale } from "@/i18n/server";
 import { getCurrentExec } from "@/server/auth";
 import { getRepo } from "@/server/repo";
 import { PageHeader } from "../page-header";
+import { ONBOARDING_STEPS, onboardingDone } from "./steps";
 
-export const metadata = { title: "Onboarding" };
+export const generateMetadata = titled((m) => m.onboarding.title);
 
 export default async function OnboardingPage() {
-  const exec = await getCurrentExec();
-  const priorities = await getRepo().getCurrentPriorities(exec.id);
-  const items = [
-    { done: Boolean(exec.title && exec.companyName), label: "Tell us who you are", detail: "Name, title, company size, timezone", href: "/app/onboarding/profile" },
-    { done: Boolean(priorities), label: "Choose your criteria", detail: "Upload a requirements document, write one sentence, or start from a ready-made list", href: "/app/onboarding/priorities" },
-    { done: Boolean(exec.onboardedAt), label: "Get your alias and Pitch Me link", detail: "Put the link in your signature; forward what slips through", href: "/app/onboarding/intake" },
-  ];
+  const [exec, locale] = await Promise.all([getCurrentExec(), getLocale()]);
+  const done = onboardingDone(exec, await getRepo().getCurrentCriteria(exec.id));
+  const m = appMessages[locale].onboarding;
+  const next = ONBOARDING_STEPS.find((s) => !done[s]) ?? "profile";
   return (
     <div>
-      <PageHeader title="Set up your vendor desk" description="Five minutes. No mailbox access, nothing for IT to approve." />
-      <Card>
-        <CardContent className="divide-y divide-slate-100 p-0">
-          {items.map((it) => (
-            <Link key={it.href} href={it.href} className="flex items-center gap-4 px-5 py-4 hover:bg-slate-50">
-              {it.done ? <CheckCircle2 className="h-6 w-6 text-emerald-600" /> : <Circle className="h-6 w-6 text-slate-300" />}
-              <div className="flex-1">
-                <div className="font-medium">{it.label}</div>
-                <div className="text-sm text-slate-500">{it.detail}</div>
-              </div>
-              <ArrowRight className="h-4 w-4 text-slate-400" />
-            </Link>
-          ))}
-        </CardContent>
+      <PageHeader title={m.title} description={m.description} />
+      <Card className="divide-y divide-slate-100">
+        {ONBOARDING_STEPS.map((step) => (
+          <Link key={step} href={`/app/onboarding/${step}`} className="flex items-center gap-4 px-5 py-4 hover:bg-slate-50">
+            {done[step] ? <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" /> : <Circle className="h-6 w-6 shrink-0 text-slate-300" />}
+            <span className="flex-1 font-medium">{m.items[step]}</span>
+            <ChevronRight className="h-4 w-4 text-slate-400" />
+          </Link>
+        ))}
       </Card>
-      <Link href="/app/onboarding/profile" className={buttonVariants({ className: "mt-6" })}>
-        Start <ArrowRight className="h-4 w-4" />
+      <Link href={`/app/onboarding/${next}`} className={buttonVariants({ size: "lg", className: "mt-6 w-full sm:w-auto" })}>
+        {m.start}
       </Link>
     </div>
   );

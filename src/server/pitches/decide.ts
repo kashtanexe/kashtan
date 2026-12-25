@@ -1,11 +1,9 @@
-import { pitchAcceptedEmail } from "@emails/pitch-accepted";
-import { pitchPassedEmail } from "@emails/pitch-passed";
+import { pitchAcceptedEmail, pitchPassedEmail } from "@emails/vendor";
 import { buildBookingLink } from "@/lib/calendar";
-import { deskFrom } from "@/lib/email/headers";
-import { sendEmail } from "@/lib/email/provider";
 import { getRepo } from "@/server/repo";
-import { PASS_REASONS, type PassReason } from "@/types/domain";
+import type { PassReason } from "@/types/domain";
 import { assertTransition } from "./state-machine";
+import { sendToVendor } from "./vendor-email";
 
 export class DecisionError extends Error {}
 
@@ -31,28 +29,17 @@ export async function acceptPitch(execId: string, pitchId: string, note = "") {
     email: contact.email,
     company: answers?.companyName || vendor.name,
   });
-  const em = pitchAcceptedEmail({
-    vendorFirstName: (answers?.contactName || contact.name).split(" ")[0]!,
-    execFullName: exec.fullName,
-    execFirstName: exec.fullName.split(" ")[0]!,
-    bookingUrl,
-  });
-  await sendEmail({ kind: "pitch_accepted", to: contact.email, from: deskFrom(exec.fullName), subject: em.subject, html: em.html, text: em.text, pitchId, execId, stream: "challenges" });
+  await sendToVendor("pitch_accepted", pitch, exec, (p) => pitchAcceptedEmail({ ...p, execFullName: exec.fullName, bookingUrl }));
   return { bookingUrl };
 }
 
 export async function passPitch(execId: string, pitchId: string, reason: PassReason, note = "") {
-  const { repo, pitch, exec, contact, answers } = await load(execId, pitchId);
+  const { repo, pitch, exec } = await load(execId, pitchId);
   assertTransition(pitch.status, "passed");
   const now = new Date().toISOString();
   await repo.saveDecision({ pitchId, execId, action: "pass", reasonCode: reason, note, decidedAt: now });
   await repo.updatePitch(pitchId, { status: "passed", decidedAt: now });
-  const em = pitchPassedEmail({
-    vendorFirstName: (answers?.contactName || contact.name).split(" ")[0]!,
-    execFirstName: exec.fullName.split(" ")[0]!,
-    reasonLabel: PASS_REASONS.find((r) => r.value === reason)?.label ?? "Not a fit right now",
-  });
-  await sendEmail({ kind: "pitch_passed", to: contact.email, from: deskFrom(exec.fullName), subject: em.subject, html: em.html, text: em.text, pitchId, execId, stream: "challenges" });
+  await sendToVendor("pitch_passed", pitch, exec, (p) => pitchPassedEmail({ ...p, reason }));
 }
 
 /** Exec rescues a filtered pitch from the audit view. */

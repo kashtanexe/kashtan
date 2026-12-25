@@ -1,5 +1,5 @@
 # Minimal Supabase CLI config (`supabase start` for local dev).
-project_id = "gatekeeperai"
+project_id = "filtr"
 
 [api]
 port = 54321

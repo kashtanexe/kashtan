@@ -1,10 +1,9 @@
-import { fastTrackRefundedEmail } from "@emails/fast-track-refunded";
-import { deskFrom } from "@/lib/email/headers";
-import { sendEmail } from "@/lib/email/provider";
+import { fastTrackRefundedEmail } from "@emails/vendor";
 import { features } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { getStripe } from "@/lib/stripe";
-import { formatEur } from "@/lib/utils";
+import { formatMoney } from "@/lib/utils";
+import { sendToVendor } from "@/server/pitches/vendor-email";
 import { getRepo } from "@/server/repo";
 import type { Payment, Pitch } from "@/types/domain";
 
@@ -45,14 +44,10 @@ export async function enforceSla(now = new Date()): Promise<{ checked: number; r
       await repo.updatePayment(payment.id, { status: "refunded", refundId, refundedAt: now.toISOString() });
       if (pitch.status !== "expired") await repo.updatePitch(pitch.id, { status: "expired" });
       await repo.updatePitch(pitch.id, { status: "refunded" });
-      const [exec, contact, answers] = await Promise.all([repo.getExec(pitch.execId), repo.getContact(pitch.contactId), repo.getAnswers(pitch.id)]);
-      if (exec && contact) {
-        const em = fastTrackRefundedEmail({
-          vendorFirstName: (answers?.contactName || contact.name).split(" ")[0]!,
-          execFirstName: exec.fullName.split(" ")[0]!,
-          amount: formatEur(payment.amountCents, payment.currency),
-        });
-        await sendEmail({ kind: "fast_track_refunded", to: contact.email, from: deskFrom(exec.fullName), subject: em.subject, html: em.html, text: em.text, pitchId: pitch.id, execId: exec.id, stream: "challenges" });
+      const exec = await repo.getExec(pitch.execId);
+      if (exec) {
+        const amount = formatMoney(payment.amountCents, payment.currency, pitch.locale);
+        await sendToVendor("fast_track_refunded", pitch, exec, (p) => fastTrackRefundedEmail({ ...p, amount }));
       }
       refunded.push(pitch.id);
     } catch (err) {

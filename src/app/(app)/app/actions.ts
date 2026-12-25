@@ -2,17 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { digestFrom } from "@/lib/email/headers";
-import { sendEmail } from "@/lib/email/provider";
+import { setLocaleAction } from "@/i18n/actions";
+import { matchLocale } from "@/i18n/locale";
 import { isDemoMode } from "@/lib/env";
 import { slugify } from "@/lib/utils";
 import { getCurrentExec } from "@/server/auth";
-import { recordDigestSent, renderDigestForExec } from "@/server/digest/build-digest";
+import { sendDigest } from "@/server/digest/build-digest";
 import { handleInbound } from "@/server/intake/handle-inbound";
 import { buildSamplePayload, SAMPLE_KEYS, type SampleKey } from "@/server/intake/samples";
 import { enforceSla } from "@/server/payments/sla";
 import { acceptPitch, passPitch, promotePitch } from "@/server/pitches/decide";
 import { getRepo } from "@/server/repo";
+import { DEFAULT_THRESHOLD } from "@/server/scoring/threshold";
 import { PASS_REASONS, type PassReason } from "@/types/domain";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -36,7 +37,7 @@ export async function passAction(formData: FormData) {
   const exec = await getCurrentExec();
   const pitchId = str(formData, "pitchId");
   const reason = str(formData, "reason") as PassReason;
-  if (!PASS_REASONS.some((r) => r.value === reason)) throw new Error("Unknown reason");
+  if (!PASS_REASONS.includes(reason)) throw new Error("Unknown reason");
   await passPitch(exec.id, pitchId, reason, str(formData, "note"));
   revalidatePath("/app", "layout");
   const back = str(formData, "back");
@@ -53,9 +54,26 @@ export async function promoteAction(formData: FormData) {
 
 // --- Settings & onboarding --------------------------------------------------------
 
+function validTimezone(tz: string): string | null {
+  try {
+    return tz && new Intl.DateTimeFormat("en", { timeZone: tz }).resolvedOptions().timeZone;
+  } catch {
+    return null;
+  }
+}
+
+/** The language button changes the screens and the emails this person receives. */
+export async function setAppLocaleAction(value: string) {
+  const locale = matchLocale(value);
+  if (!locale) return;
+  const exec = await getCurrentExec();
+  await getRepo().updateExec(exec.id, { locale });
+  await setLocaleAction(locale);
+}
+
 export async function saveSettingsAction(formData: FormData) {
   const exec = await getCurrentExec();
-  const threshold = Math.max(40, Math.min(99, Number(str(formData, "threshold")) || 85));
+  const threshold = Math.max(40, Math.min(99, Number(str(formData, "threshold")) || DEFAULT_THRESHOLD));
   const cap = Math.max(1, Math.min(10, Number(str(formData, "autoUnlockDailyCap")) || 2));
   const calendarUrl = str(formData, "calendarUrl");
   if (calendarUrl && !/^https:\/\/\S+$/.test(calendarUrl)) redirect("/app/settings?error=calendar");
@@ -64,7 +82,8 @@ export async function saveSettingsAction(formData: FormData) {
     autoUnlock: formData.get("autoUnlock") === "on",
     autoUnlockDailyCap: cap,
     calendarUrl,
-    timezone: str(formData, "timezone") || exec.timezone,
+    timezone: validTimezone(str(formData, "timezone")) ?? exec.timezone,
+    locale: matchLocale(str(formData, "locale")) ?? exec.locale,
   });
   revalidatePath("/app", "layout");
   redirect("/app/settings?saved=1");
@@ -77,7 +96,7 @@ export async function saveFastTrackAction(formData: FormData) {
     fastTrackEnabled: formData.get("fastTrackEnabled") === "on",
     fastTrackPriceCents: Math.round(euros * 100),
     charityEnabled: formData.get("charityEnabled") === "on",
-    charityName: str(formData, "charityName"),
+    charityName: str(formData, "charityName").slice(0, 80),
   });
   revalidatePath("/app", "layout");
   redirect("/app/settings/fast-track?saved=1");
@@ -89,37 +108,45 @@ export async function saveProfileAction(formData: FormData) {
   const slug = slugify(str(formData, "slug") || exec.slug);
   if (slug !== exec.slug && (await repo.getExecBySlug(slug))) redirect("/app/onboarding/profile?error=slug");
   await repo.updateExec(exec.id, {
-    fullName: str(formData, "fullName") || exec.fullName,
-    title: str(formData, "title"),
-    companyName: str(formData, "companyName"),
-    companySize: str(formData, "companySize"),
-    timezone: str(formData, "timezone") || exec.timezone,
+    fullName: str(formData, "fullName").slice(0, 80) || exec.fullName,
+    title: str(formData, "title").slice(0, 80),
+    companyName: str(formData, "companyName").slice(0, 80),
+    companySize: str(formData, "companySize").slice(0, 80),
+    timezone: validTimezone(str(formData, "timezone")) ?? exec.timezone,
     bio: str(formData, "bio").slice(0, 400),
     slug,
   });
   revalidatePath("/app", "layout");
-  redirect("/app/onboarding/priorities");
+  redirect("/app/onboarding/criteria");
 }
+
+const ADDRESS_PAGES = ["/app/onboarding/address", "/app/settings/address"] as const;
+const EMAIL = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
 
 export async function saveIntakeAction(formData: FormData) {
   const exec = await getCurrentExec();
   const alias = str(formData, "aliasLocalPart").toLowerCase().replace(/[^a-z0-9.-]/g, "");
-  const addresses = lines(str(formData, "verifiedAddresses")).map((a) => a.toLowerCase());
+  const addresses = lines(str(formData, "verifiedAddresses")).map((a) => a.toLowerCase())
+    .filter((a) => EMAIL.test(a))
+    .slice(0, 10);
   const repo = getRepo();
+  const back = ADDRESS_PAGES.find((p) => p === str(formData, "back")) ?? ADDRESS_PAGES[0];
   const other = alias ? await repo.getExecByAlias(alias) : null;
-  if (other && other.id !== exec.id) redirect("/app/onboarding/intake?error=alias");
+  if (other && other.id !== exec.id) redirect(`${back}?error=alias`);
+  if (addresses.length === 0) redirect(`${back}?error=senders`);
   await repo.updateExec(exec.id, {
     aliasLocalPart: alias || exec.aliasLocalPart,
-    verifiedAddresses: addresses.length > 0 ? addresses : exec.verifiedAddresses,
+    verifiedAddresses: addresses,
     onboardedAt: exec.onboardedAt ?? new Date().toISOString(),
   });
   revalidatePath("/app", "layout");
-  redirect("/app/onboarding/intake?saved=1");
+  redirect(`${back}?saved=1`);
 }
 
 // --- Demo helpers -------------------------------------------------------------------
 
 export async function simulateInboundAction(formData: FormData) {
+  if (!isDemoMode()) throw new Error("Demo only");
   const exec = await getCurrentExec();
   const key = str(formData, "sample") as SampleKey;
   if (!SAMPLE_KEYS.includes(key)) throw new Error("Unknown sample");
@@ -139,15 +166,13 @@ export async function simulateInboundAction(formData: FormData) {
   );
   const result = await handleInbound(payload);
   revalidatePath("/app", "layout");
-  const qs = new URLSearchParams({ sample: key, outcome: result.outcome, detail: result.detail, ...(result.pitchId ? { pitch: result.pitchId } : {}) });
+  const qs = new URLSearchParams({ sample: key, outcome: result.outcome, ...(result.pitchId ? { pitch: result.pitchId } : {}) });
   redirect(`/app/simulate?${qs.toString()}`);
 }
 
 export async function sendDigestNowAction() {
   const exec = await getCurrentExec();
-  const { data, email } = await renderDigestForExec(exec);
-  await sendEmail({ kind: "weekly_digest", to: exec.email, from: digestFrom(), subject: email.subject, html: email.html, text: email.text, execId: exec.id, stream: "digests" });
-  await recordDigestSent(exec, { ...data.stats });
+  await sendDigest(exec);
   revalidatePath("/app", "layout");
   redirect("/app/outbox?sent=digest");
 }

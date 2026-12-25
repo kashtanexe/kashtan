@@ -19,6 +19,10 @@ describe("pitch state machine", () => {
     expect(walk("scoring", ["filtered", "surfaced", "passed"])).toBe("passed");
   });
 
+  it("asks one follow-up, then scores again", () => {
+    expect(walk("scoring", ["needs_info", "scoring", "filtered"])).toBe("filtered");
+  });
+
   it("rejects skipping the brief", () => {
     expect(canTransition("challenged", "surfaced")).toBe(false);
     expect(() => assertTransition("received", "accepted")).toThrow(InvalidTransitionError);

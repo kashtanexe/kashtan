@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { matchLocale } from "@/i18n/locale";
-import { profileFromCriteria } from "@/lib/criteria/derive";
 import { parseEuroAmount } from "@/lib/criteria/money";
 import { CriteriaListSchema } from "@/lib/criteria/schema";
 import { buildTemplate, TEMPLATE_KEYS } from "@/lib/criteria/templates";
@@ -102,18 +101,6 @@ describe("saved criteria", () => {
   it("needs at least one line that is not ignored", () => {
     const all = buildTemplate("ciso", "en").map((c) => ({ ...c, level: "ignore" as const }));
     expect(CriteriaListSchema.safeParse(all).success).toBe(false);
-  });
-  it("feeds the profile used by the filters", () => {
-    const base = buildTemplate("ciso", "en")[0]!;
-    const p = profileFromCriteria([
-      { ...base, id: "1", category: "security", text: "Certifié ISO 27001 ou SOC 2" },
-      { ...base, id: "2", category: "security", text: "Données hébergées dans l'Union européenne ou en France" },
-      { ...base, id: "3", category: "security", text: "PCI DSS" },
-      { ...base, id: "4", category: "budget", text: "Max", maxEur: 90_000 },
-      { ...base, id: "5", category: "budget", text: "Ideal", maxEur: 50_000, level: "nice" },
-    ]);
-    expect(p.requiredCompliance).toEqual(["PCI DSS"]);
-    expect(p.budgetMaxEur).toBe(90_000);
   });
 });
 

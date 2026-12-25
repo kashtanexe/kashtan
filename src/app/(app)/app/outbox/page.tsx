@@ -1,64 +1,46 @@
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { appMessages } from "@/i18n/messages/app";
+import { titled } from "@/i18n/metadata";
+import { getLocale } from "@/i18n/server";
 import { isDemoMode } from "@/lib/env";
 import { formatDate } from "@/lib/utils";
 import { getCurrentExec } from "@/server/auth";
 import { getRepo } from "@/server/repo";
+import { ActivityTabs } from "../activity/tabs";
 import { EmailFrame } from "../email-frame";
 import { Notice, PageHeader } from "../page-header";
 
-export const metadata = { title: "Outbox" };
+export const generateMetadata = titled((m) => m.activity.tabs.sent);
 
-export default async function OutboxPage({ searchParams }: { searchParams: Promise<{ sent?: string }> }) {
+export default async function SentEmailsPage({ searchParams }: { searchParams: Promise<{ sent?: string }> }) {
   const sp = await searchParams;
-  const exec = await getCurrentExec();
-  const emails = (await getRepo().listOutbox(60)).filter((e) => !e.execId || e.execId === exec.id);
+  const [exec, locale] = await Promise.all([getCurrentExec(), getLocale()]);
+  const emails = await getRepo().listOutbox(exec.id, 60);
+  const m = appMessages[locale].activity;
   return (
     <div>
-      <PageHeader
-        title={isDemoMode() ? "Outbox (demo)" : "Sent emails"}
-        description={
-          isDemoMode()
-            ? "No email provider is configured, so nothing is actually sent. Every email the system would send is captured here, headers included."
-            : "Log of emails sent through Postmark."
-        }
-      />
-      {sp.sent === "digest" ? <Notice>Digest sent. It's at the top of the list.</Notice> : null}
+      <PageHeader title={m.title} />
+      <ActivityTabs active="sent" locale={locale} />
+      {sp.sent === "digest" ? <Notice>{m.digestSent}</Notice> : null}
+      {isDemoMode() ? <Notice tone="info">{m.demoSent}</Notice> : null}
       <div className="space-y-3">
-        {emails.length === 0 ? <Card className="p-8 text-center text-sm text-slate-500">No emails yet.</Card> : null}
+        {emails.length === 0 ? <Card className="p-8 text-center text-sm text-slate-500">{m.sentEmpty}</Card> : null}
         {emails.map((e, idx) => (
           <Card key={e.id} className="overflow-hidden">
             <details open={idx === 0}>
-              <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-3 hover:bg-slate-50">
-                <Badge variant={e.kind === "challenge" ? "brand" : e.kind.includes("digest") ? "success" : "outline"}>{e.kind.replace(/_/g, " ")}</Badge>
-                <span className="font-medium text-slate-900">{e.subject}</span>
-                <span className="text-sm text-slate-500">→ {e.to}</span>
-                <span className="ml-auto text-xs text-slate-400">{formatDate(e.createdAt, exec.timezone)}</span>
+              <summary className="cursor-pointer list-none space-y-1 px-4 py-3 hover:bg-slate-50">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Badge>{m.kinds[e.kind] ?? e.kind}</Badge>
+                  <span className="text-xs text-slate-500">{formatDate(e.createdAt, locale, exec.timezone)}</span>
+                </div>
+                <div className="font-medium text-slate-900">{e.subject}</div>
+                <div className="break-all text-sm text-slate-500">
+                  {m.to} {e.to}
+                </div>
               </summary>
-              <div className="space-y-3 border-t border-slate-100 p-4">
-                <dl className="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-[110px_1fr]">
-                  <dt className="text-slate-500">From</dt>
-                  <dd className="font-mono text-slate-700">{e.from}</dd>
-                  <dt className="text-slate-500">To</dt>
-                  <dd className="font-mono text-slate-700">{e.to}</dd>
-                  {e.replyTo ? (
-                    <>
-                      <dt className="text-slate-500">Reply-To</dt>
-                      <dd className="font-mono text-slate-700">{e.replyTo}</dd>
-                    </>
-                  ) : null}
-                  {Object.entries(e.headers).map(([k, v]) => (
-                    <div key={k} className="contents">
-                      <dt className="text-slate-500">{k}</dt>
-                      <dd className="font-mono text-slate-700">{v}</dd>
-                    </div>
-                  ))}
-                  <dt className="text-slate-500">Stream</dt>
-                  <dd className="font-mono text-slate-700">
-                    {e.stream} · {e.provider}
-                  </dd>
-                </dl>
-                <EmailFrame html={e.html} height={e.kind.includes("digest") ? 900 : 520} />
+              <div className="border-t border-slate-100 p-3">
+                <EmailFrame title={e.subject} html={e.html} />
               </div>
             </details>
           </Card>

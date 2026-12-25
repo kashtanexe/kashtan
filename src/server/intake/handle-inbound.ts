@@ -1,17 +1,22 @@
-import { askExecWhoEmail } from "@emails/vendor-verify";
+import { unknownSenderEmail } from "@emails/exec";
 import { digestFrom } from "@/lib/email/headers";
 import { sendEmail } from "@/lib/email/provider";
 import type { PostmarkInboundPayload } from "@/lib/email/types";
 import { appUrl, mailDomains } from "@/lib/env";
 import { logger } from "@/lib/logger";
+import { firstName } from "@/lib/utils";
+import { guessLocale } from "@/server/criteria/document";
 import { getRepo } from "@/server/repo";
 import { createPitch, resendChallenge, sendChallenge } from "@/server/pitches/create-pitch";
+import { submitFollowUp } from "@/server/pitches/submit-brief";
 import type { ExecProfile, InboundEmail, RouteType } from "@/types/domain";
 import { classifyAliasMessage, classifyRecipient } from "./classify-route";
 import { extractOriginalSender, MIN_CONFIDENCE } from "./extract-original-sender";
 import { triageEmail } from "./is-sales-pitch";
 import { checkLoopGuard } from "./loop-guard";
 import { verifyForwarder } from "./verify-forwarder";
+
+const OPT_OUT = /^\s*(stop|unsubscribe|d[ée]sinscri\w*|d[ée]sabonn\w*)\b/i;
 
 export interface InboundResult {
   inboundId: string | null;
@@ -69,6 +74,18 @@ export async function handleInbound(payload: PostmarkInboundPayload): Promise<In
     const guard = checkLoopGuard({ senderEmail: fromEmail, subject: payload.Subject, headers: payload.Headers, ownDomains: [domains.inbound, domains.from] });
     if (!guard.allowed) return finish({ ...rec, execId: pitch.execId, outcome: `dropped:${guard.reason}`, note: guard.detail });
     const exec = (await repo.getExec(pitch.execId))!;
+    const contact = await repo.getContact(pitch.contactId);
+    const reply = (payload.StrippedTextReply || payload.TextBody || "").trim();
+    if (contact?.email === fromEmail && OPT_OUT.test(reply)) {
+      await repo.addSuppression(fromEmail, "opt_out");
+      return finish({ ...rec, execId: exec.id, outcome: "opted_out", note: "Vendor asked not to be contacted again" }, { pitchId: pitch.id });
+    }
+    // A single follow-up question can be answered by simply replying to the email.
+    const followUp = pitch.status === "needs_info" ? (await repo.getAnswers(pitch.id))?.followUp : null;
+    if (followUp?.items.length === 1 && contact?.email === fromEmail && reply) {
+      const result = await submitFollowUp(pitch.id, { [followUp.items[0]!.criterionId]: reply });
+      if (result.ok) return finish({ ...rec, execId: exec.id, outcome: "follow_up_answered", note: "Vendor answered by email" }, { pitchId: pitch.id });
+    }
     if (pitch.status === "challenged") {
       await resendChallenge(pitch, exec);
       return finish({ ...rec, execId: exec.id, outcome: "brief_link_resent", note: "Vendor replied instead of clicking; link re-sent" }, { pitchId: pitch.id });
@@ -107,8 +124,8 @@ export async function handleInbound(payload: PostmarkInboundPayload): Promise<In
     });
     const withAuth = { ...rec, authVerdict: verdict.detail, originalSenderEmail: extracted.email, extractionMethod: `${extracted.method}${extracted.locale ? `:${extracted.locale}` : ""}` };
     if (!extracted.email || extracted.confidence < MIN_CONFIDENCE) {
-      const em = askExecWhoEmail({ execFirstName: exec.fullName.split(" ")[0]!, subject: payload.Subject ?? "(no subject)", appUrl: `${appUrl()}/app/filtered` });
-      await sendEmail({ kind: "ask_exec_sender", to: exec.email, from: digestFrom(), subject: em.subject, html: em.html, text: em.text, execId: exec.id, stream: "digests" });
+      const em = unknownSenderEmail({ locale: exec.locale, execFirstName: firstName(exec.fullName), subject: payload.Subject ?? "", appUrl: `${appUrl()}/app/activity` });
+      await sendEmail({ kind: "ask_exec_sender", to: exec.email, from: digestFrom(), ...em, execId: exec.id, stream: "digests" });
       return finish({ ...withAuth, outcome: "needs_exec:sender_unknown", note: `Low confidence (${extracted.confidence.toFixed(2)}); asked the exec` });
     }
     senderEmail = extracted.email;
@@ -151,8 +168,9 @@ export async function handleInbound(payload: PostmarkInboundPayload): Promise<In
     senderName,
     companyName: triage.companyName && triage.via === "claude" ? triage.companyName : undefined,
     source: routeType === "exec_forward" ? "forward" : "alias",
+    locale: guessLocale(`${subject}\n${body}`),
     subject,
-    snippet: body.replace(/\s+/g, " ").trim().slice(0, 600),
+    snippet: body.replace(/[ \t]+/g, " ").replace(/\s*\n\s*/g, "\n").trim(),
     inboundEmailId: inbound.id,
   });
   await sendChallenge(pitch, exec);

@@ -2,16 +2,17 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { ExtractError } from "@/i18n/messages/criteria";
+import { criteriaMessages, type ExtractError } from "@/i18n/messages/criteria";
 import { getLocale } from "@/i18n/server";
-import { profileFromCriteria } from "@/lib/criteria/derive";
 import { CriteriaListSchema } from "@/lib/criteria/schema";
 import { features } from "@/lib/env";
 import { logger } from "@/lib/logger";
+import { formatMoney } from "@/lib/utils";
 import { getCurrentExec } from "@/server/auth";
 import { documentFromText, DocumentReadError, readDocument, type ClientDocument } from "@/server/criteria/document";
 import { extractFromDocument, extractFromSentence } from "@/server/criteria/extract";
-import { currentQuarter } from "@/server/criteria/quarter";
+import { applyChange, suggestCriteriaChanges } from "@/server/criteria/suggest-changes";
+import { listPitchViews } from "@/server/pitches/views";
 import { getRepo } from "@/server/repo";
 import type { CriteriaSource, Criterion } from "@/types/domain";
 
@@ -53,7 +54,7 @@ export async function extractCriteriaAction(_prev: ExtractState, formData: FormD
 }
 
 const SOURCES: CriteriaSource[] = ["manual", "template", "sentence", "document"];
-const PAGES = ["/app/settings/priorities", "/app/onboarding/priorities"];
+const PAGES = ["/app/settings/criteria", "/app/onboarding/criteria"];
 
 export async function saveCriteriaAction(formData: FormData) {
   const exec = await getCurrentExec();
@@ -68,20 +69,32 @@ export async function saveCriteriaAction(formData: FormData) {
   if (!parsed.success) redirect(`${back}?error=1`);
 
   const repo = getRepo();
-  const previous = await repo.getCurrentPriorities(exec.id);
   const dealbreakers = String(formData.get("dealbreakers") ?? "")
     .split(/[\n,]/)
     .map((w) => w.trim().slice(0, 60))
     .filter((w) => w.length >= 2)
     .slice(0, 30);
-  await repo.savePriorities(exec.id, {
-    ...profileFromCriteria(parsed.data),
-    quarter: currentQuarter(new Date(), exec.timezone),
-    narrative: previous?.narrative ?? "",
+  await repo.saveCriteria(exec.id, {
     dealbreakers,
     criteria: parsed.data,
-    criteriaSource: SOURCES.find((s) => s === formData.get("source")) ?? "manual",
+    source: SOURCES.find((s) => s === formData.get("source")) ?? "manual",
   });
   revalidatePath("/app", "layout");
   redirect(`${back}?saved=1`);
+}
+
+/** Applies one suggestion. It is computed again here, so only a current one can be applied. */
+export async function applySuggestionAction(formData: FormData) {
+  const [exec, locale] = await Promise.all([getCurrentExec(), getLocale()]);
+  const repo = getRepo();
+  const [current, views] = await Promise.all([repo.getCurrentCriteria(exec.id), listPitchViews({ execId: exec.id })]);
+  const change = current && suggestCriteriaChanges(current.criteria, views).find((c) => c.criterionId === formData.get("criterionId") && c.kind === formData.get("kind"));
+  if (!current || !change) redirect("/app/settings/criteria");
+  await repo.saveCriteria(exec.id, {
+    dealbreakers: current.dealbreakers,
+    source: current.source,
+    criteria: applyChange(current.criteria, change, (max) => criteriaMessages[locale].suggestions.priceText(formatMoney(max * 100, "EUR", locale))),
+  });
+  revalidatePath("/app", "layout");
+  redirect("/app/settings/criteria?saved=1");
 }

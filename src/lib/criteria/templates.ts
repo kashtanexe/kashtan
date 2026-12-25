@@ -31,7 +31,7 @@ const TEMPLATES: Record<TemplateKey, Row[]> = {
     ["technical", "must", "Documented API", "API documentée"],
     ["technical", "nice", "Single sign-on with SAML or OIDC", "Authentification unique en SAML ou OIDC"],
     ["security", "nice", "Data hosted in the European Union", "Données hébergées dans l'Union européenne"],
-    ["budget", "nice", "Savings or return shown with figures", "Économies ou retour sur investissement chiffrés"],
+    ["need", "nice", "Savings or return shown with figures", "Économies ou retour sur investissement chiffrés"],
   ],
   infrastructure: [
     ["need", "must", "Improves availability of our critical systems", "Améliore la disponibilité de nos systèmes critiques"],

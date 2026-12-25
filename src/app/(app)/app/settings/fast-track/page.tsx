@@ -2,61 +2,63 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { appMessages } from "@/i18n/messages/app";
+import { titled } from "@/i18n/metadata";
+import { getLocale } from "@/i18n/server";
 import { features } from "@/lib/env";
-import { formatEur } from "@/lib/utils";
+import { formatMoney } from "@/lib/utils";
 import { getCurrentExec } from "@/server/auth";
-import { getRepo } from "@/server/repo";
+import { listPitchViews } from "@/server/pitches/views";
 import { saveFastTrackAction } from "../../actions";
 import { Notice, PageHeader } from "../../page-header";
 import { SettingsTabs } from "../nav";
 
-export const metadata = { title: "Fast-Track" };
+export const generateMetadata = titled((m) => m.settings.tabs.fastTrack);
 
-export default async function FastTrackSettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
+export default async function PaidReviewSettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   const sp = await searchParams;
-  const exec = await getCurrentExec();
-  const repo = getRepo();
-  const pitches = await repo.listPitches({ execId: exec.id, fastTrack: true });
-  const payments = (await Promise.all(pitches.map((p) => repo.getPaymentByPitch(p.id)))).filter(Boolean);
-  const paid = payments.filter((p) => p!.status === "paid").reduce((s, p) => s + p!.amountCents, 0);
-  const refunded = payments.filter((p) => p!.status === "refunded").length;
+  const [exec, locale] = await Promise.all([getCurrentExec(), getLocale()]);
+  const payments = (await listPitchViews({ execId: exec.id, fastTrack: true })).flatMap((v) => (v.payment ? [v.payment] : []));
+  const paid = payments.filter((p) => p.status === "paid");
+  const m = appMessages[locale].settings;
+  const stats = [
+    { label: m.fastTrack.count, value: payments.length },
+    { label: m.fastTrack.paid, value: formatMoney(paid.reduce((sum, p) => sum + p.amountCents, 0), exec.currency, locale) },
+    { label: m.fastTrack.refunded, value: payments.filter((p) => p.status === "refunded").length },
+  ];
   return (
     <div>
-      <PageHeader title="Settings" />
-      <SettingsTabs active="/app/settings/fast-track" />
-      {sp.saved ? <Notice>Saved.</Notice> : null}
-      <div className="mb-4 grid grid-cols-3 gap-3">
-        <Card className="p-4">
-          <div className="text-2xl font-bold">{pitches.length}</div>
-          <div className="text-xs text-slate-500">Fast-Track pitches</div>
-        </Card>
-        <Card className="p-4">
-          <div className="text-2xl font-bold">{formatEur(paid)}</div>
-          <div className="text-xs text-slate-500">Held (to FILTR)</div>
-        </Card>
-        <Card className="p-4">
-          <div className="text-2xl font-bold">{refunded}</div>
-          <div className="text-xs text-slate-500">Auto-refunded (SLA missed)</div>
-        </Card>
-      </div>
-      <Card>
-        <CardContent className="space-y-6 p-6">
-          <form action={saveFastTrackAction} className="space-y-6">
-            <Switch name="fastTrackEnabled" defaultChecked={exec.fastTrackEnabled} label="Offer Fast-Track to vendors" description="Vendors pay for a guaranteed personal review within 7 days. If you don't decide in time, they're refunded automatically." />
-            <div>
-              <Label htmlFor="price">Price (€)</Label>
-              <Input id="price" name="price" type="number" min={10} max={500} defaultValue={exec.fastTrackPriceCents / 100} className="w-32" />
-              <p className="field-hint">Currently {formatEur(exec.fastTrackPriceCents, exec.currency)}. {features.stripe() ? "Charged via Stripe Checkout." : "Stripe not configured: payments are simulated in demo mode."}</p>
+      <PageHeader title={m.title} />
+      <SettingsTabs active="fastTrack" locale={locale} />
+      {sp.saved ? <Notice>{appMessages[locale].common.saved}</Notice> : null}
+      {payments.length > 0 ? (
+        <dl className="mb-6 grid grid-cols-3 divide-x divide-slate-200 rounded-xl border border-slate-200 bg-white">
+          {stats.map((s) => (
+            <div key={s.label} className="flex flex-col-reverse justify-end p-4">
+              <dt className="text-xs text-slate-500">{s.label}</dt>
+              <dd className="text-xl font-bold tabular-nums">{s.value}</dd>
             </div>
-            <div className="rounded-xl border border-slate-200 p-4">
-              <Switch name="charityEnabled" defaultChecked={exec.charityEnabled} label="Donate Fast-Track fees to charity" description="Helps with gift and anti-bribery policies. Shown to vendors on your Pitch Me page." />
-              <div className="mt-3">
-                <Label htmlFor="charityName">Charity</Label>
-                <Input id="charityName" name="charityName" defaultValue={exec.charityName} placeholder="Médecins Sans Frontières" />
+          ))}
+        </dl>
+      ) : null}
+      <Card>
+        <CardContent className="p-5 sm:p-6">
+          <form action={saveFastTrackAction} className="space-y-6">
+            <Switch name="fastTrackEnabled" defaultChecked={exec.fastTrackEnabled} label={m.fastTrack.enable} description={m.fastTrack.enableHint} />
+            <div>
+              <Label htmlFor="price">{m.fastTrack.price}</Label>
+              <Input id="price" name="price" type="number" inputMode="numeric" min={10} max={500} defaultValue={exec.fastTrackPriceCents / 100} className="w-28" />
+              {features.stripe() ? null : <p className="field-hint">{m.fastTrack.simulated}</p>}
+            </div>
+            <div className="space-y-4 rounded-xl border border-slate-200 p-4">
+              <Switch name="charityEnabled" defaultChecked={exec.charityEnabled} label={m.fastTrack.charity} description={m.fastTrack.charityHint} />
+              <div>
+                <Label htmlFor="charityName">{m.fastTrack.charityName}</Label>
+                <Input id="charityName" name="charityName" defaultValue={exec.charityName} maxLength={80} />
               </div>
             </div>
-            <p className="text-xs text-slate-500">Money always goes to the platform, never to you personally. This is stated on every vendor-facing page.</p>
-            <Button type="submit">Save</Button>
+            <p className="text-sm text-slate-500">{m.fastTrack.note}</p>
+            <Button type="submit">{appMessages[locale].common.save}</Button>
           </form>
         </CardContent>
       </Card>

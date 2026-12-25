@@ -6,6 +6,7 @@ import { slugify } from "@/lib/utils";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { getRepo } from "@/server/repo";
 import { DEMO_EXEC_ID } from "@/server/repo/demo-seed";
+import { DEFAULT_THRESHOLD } from "@/server/scoring/threshold";
 import type { ExecProfile } from "@/types/domain";
 
 /**
@@ -37,7 +38,7 @@ export async function getCurrentExec(): Promise<ExecProfile> {
   const org = await repo.createOrganization({ name: domain, domain, plan: "free" });
   const local = email.split("@")[0] ?? "exec";
   let slug = slugify(local) || "exec";
-  if (await repo.getExecBySlug(slug)) slug = `${slug}-${randomLetters(4)}`;
+  if ((await repo.getExecBySlug(slug)) || (await repo.getExecByAlias(slug.replace(/-/g, ".")))) slug = `${slug}-${randomLetters(4)}`;
   return repo.createExec({
     orgId: org.id,
     userId: user.id,
@@ -50,7 +51,7 @@ export async function getCurrentExec(): Promise<ExecProfile> {
     timezone: "Europe/Paris",
     locale: await getLocale(),
     bio: "",
-    threshold: 85,
+    threshold: DEFAULT_THRESHOLD,
     autoUnlock: false,
     autoUnlockDailyCap: 2,
     calendarUrl: "",

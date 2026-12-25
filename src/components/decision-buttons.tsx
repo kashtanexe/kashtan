@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
-import { CalendarCheck, ChevronDown, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Check, X } from "lucide-react";
 import { acceptAction, passAction } from "@/app/(app)/app/actions";
-import { PASS_REASONS } from "@/types/domain";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { appMessages } from "@/i18n/messages/app";
+import { pitchMessages } from "@/i18n/messages/pitch";
+import { PASS_REASONS, type Locale } from "@/types/domain";
 
 function Submit({ children, ...props }: React.ComponentProps<typeof Button>) {
   const { pending } = useFormStatus();
@@ -17,31 +18,34 @@ function Submit({ children, ...props }: React.ComponentProps<typeof Button>) {
   );
 }
 
-export function DecisionButtons({ pitchId, back, className }: { pitchId: string; back?: "inbox"; className?: string }) {
+export function DecisionButtons({ pitchId, locale, hasCalendar, back }: { pitchId: string; locale: Locale; hasCalendar: boolean; back?: "inbox" }) {
   const [open, setOpen] = useState(false);
+  const m = appMessages[locale].decide;
   return (
-    <div className={cn("flex w-full flex-col gap-2", className)}>
-      <div className="flex flex-wrap items-center gap-2">
-        <form action={acceptAction}>
+    <div className="flex w-full flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        <form action={acceptAction} className="flex-1">
           <input type="hidden" name="pitchId" value={pitchId} />
-          <Submit variant="success" size="sm">
-            <CalendarCheck className="h-4 w-4" /> Accept & send calendar link
+          <Submit variant="success" className="min-h-11 w-full whitespace-normal">
+            <Check className="h-4 w-4 shrink-0" /> {hasCalendar ? m.accept : m.acceptNoCalendar}
           </Submit>
         </form>
-        <Button type="button" variant="outline" size="sm" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-          <X className="h-4 w-4" /> Pass <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
+        <Button type="button" variant="outline" className="min-h-11" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          <X className="h-4 w-4" /> {m.pass}
         </Button>
       </div>
       {open ? (
-        <form action={passAction} className="flex flex-wrap gap-1.5 rounded-lg bg-slate-50 p-2">
+        <form action={passAction} className="space-y-2 rounded-lg bg-slate-50 p-3">
           <input type="hidden" name="pitchId" value={pitchId} />
           {back ? <input type="hidden" name="back" value={back} /> : null}
-          <span className="w-full px-1 text-xs text-slate-500">One click: the vendor gets a polite, specific "no".</span>
-          {PASS_REASONS.map((r) => (
-            <Submit key={r.value} name="reason" value={r.value} variant="outline" size="sm" className="bg-white">
-              {r.label}
-            </Submit>
-          ))}
+          <p className="text-xs text-slate-600">{m.why}</p>
+          <div className="flex flex-wrap gap-2">
+            {PASS_REASONS.map((r) => (
+              <Submit key={r} name="reason" value={r} variant="outline">
+                {pitchMessages[locale].passReasons[r]}
+              </Submit>
+            ))}
+          </div>
         </form>
       ) : null}
     </div>

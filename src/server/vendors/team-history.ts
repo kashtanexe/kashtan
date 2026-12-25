@@ -11,7 +11,7 @@ export interface VendorHistoryRow {
   anyAccepted: boolean;
 }
 
-/** Shared vendor memory (Pro): "who else here got pitched by them?" */
+/** Shared vendor memory: "who else here got pitched by them?" */
 export async function buildVendorDatabase(orgId: string, currentExecId: string): Promise<{ rows: VendorHistoryRow[]; execs: ExecProfile[] }> {
   const repo = getRepo();
   const execs = await repo.listExecs(orgId);
@@ -38,11 +38,15 @@ export async function buildVendorDatabase(orgId: string, currentExecId: string):
   return { rows, execs };
 }
 
+/** How many colleagues each vendor also contacted, by vendor id. */
+export async function colleagueCounts(exec: ExecProfile): Promise<Map<string, number>> {
+  const { rows } = await buildVendorDatabase(exec.orgId, exec.id);
+  return new Map(rows.map((r) => [r.vendor.id, r.colleagueCount]));
+}
+
 /** For a single card: how many colleagues has this vendor also pitched? */
 export async function colleaguesPitchedBy(vendorId: string, exec: ExecProfile): Promise<{ name: string; status: PitchStatus }[]> {
   const repo = getRepo();
-  const org = await repo.getOrganization(exec.orgId);
-  if (!org || org.plan === "free") return [];
   const execs = await repo.listExecs(exec.orgId);
   const pitches = await repo.listPitches({ vendorId, execIds: execs.map((e) => e.id).filter((id) => id !== exec.id) });
   const seen = new Map<string, { name: string; status: PitchStatus }>();

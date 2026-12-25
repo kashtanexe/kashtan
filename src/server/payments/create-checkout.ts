@@ -1,6 +1,9 @@
-import { appUrl, features } from "@/lib/env";
+import { vendorMessages } from "@/i18n/messages/vendor";
+import { features } from "@/lib/env";
 import { getStripe } from "@/lib/stripe";
-import { randomId } from "@/lib/utils";
+import { signToken } from "@/lib/tokens";
+import { firstName, randomId } from "@/lib/utils";
+import { briefUrl, statusUrl } from "@/server/pitches/links";
 import { getRepo } from "@/server/repo";
 import { markPaymentPaid } from "./handle-stripe-event";
 
@@ -14,10 +17,12 @@ export async function createFastTrackCheckout(pitchId: string): Promise<{ url: s
   if (!pitch) throw new Error("Pitch not found");
   const exec = (await repo.getExec(pitch.execId))!;
   const contact = await repo.getContact(pitch.contactId);
+  const m = vendorMessages[pitch.locale];
 
   if (features.stripe()) {
     const session = await getStripe().checkout.sessions.create({
       mode: "payment",
+      locale: pitch.locale,
       customer_email: contact?.email,
       line_items: [
         {
@@ -26,16 +31,16 @@ export async function createFastTrackCheckout(pitchId: string): Promise<{ url: s
             currency: exec.currency.toLowerCase(),
             unit_amount: exec.fastTrackPriceCents,
             product_data: {
-              name: `Fast-Track review by ${exec.fullName}`,
-              description: "Guaranteed personal review within 7 days, or an automatic refund. Paid to FILTR, never to the executive.",
+              name: m.checkout.by(exec.fullName),
+              description: m.form.fastBody(firstName(exec.fullName)),
             },
           },
         },
       ],
       payment_intent_data: { metadata: { pitchId } },
       metadata: { pitchId, charity: String(exec.charityEnabled) },
-      success_url: `${appUrl()}/pitch/${pitchId}/submitted?paid=1&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${appUrl()}/pitch/${pitchId}?cancelled=1`,
+      success_url: `${statusUrl(pitchId)}&sent=1`,
+      cancel_url: `${briefUrl(pitchId)}&cancelled=1`,
     });
     await repo.createPayment({
       pitchId,
@@ -69,7 +74,8 @@ export async function createFastTrackCheckout(pitchId: string): Promise<{ url: s
     paidAt: null,
     refundedAt: null,
   });
-  return { url: `/pitch/${pitchId}/checkout?session=${sessionId}` };
+  const token = signToken({ p: "pitch", s: pitchId });
+  return { url: `/pitch/${pitchId}/checkout?session=${sessionId}&t=${encodeURIComponent(token)}` };
 }
 
 /** Demo checkout "Pay" button. */

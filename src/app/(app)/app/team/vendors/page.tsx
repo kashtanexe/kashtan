@@ -1,61 +1,53 @@
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { appMessages } from "@/i18n/messages/app";
+import { pitchMessages } from "@/i18n/messages/pitch";
+import { titled } from "@/i18n/metadata";
+import { getLocale } from "@/i18n/server";
 import { relativeTime } from "@/lib/utils";
 import { getCurrentExec } from "@/server/auth";
-import { STATUS_LABEL } from "@/server/pitches/state-machine";
 import { buildVendorDatabase } from "@/server/vendors/team-history";
+import type { PitchStatus } from "@/types/domain";
 import { PageHeader } from "../../page-header";
 
-export const metadata = { title: "Vendor database" };
+export const generateMetadata = titled((m) => m.team.vendors);
 
-const tone = (s: string) => (s === "accepted" ? "success" : s === "passed" || s === "filtered" ? "danger" : s === "surfaced" ? "brand" : "outline") as "success" | "danger" | "brand" | "outline";
+const tone = (s: PitchStatus) => (s === "accepted" ? "success" : s === "surfaced" ? "brand" : "outline");
 
-export default async function VendorDatabasePage() {
-  const exec = await getCurrentExec();
+export default async function VendorListPage() {
+  const [exec, locale] = await Promise.all([getCurrentExec(), getLocale()]);
   const { rows } = await buildVendorDatabase(exec.orgId, exec.id);
+  const m = appMessages[locale].team;
   return (
     <div>
-      <PageHeader title="Shared vendor database" description="Who else here got pitched by them, and how did it go? Normalised by company domain across every executive's desk." />
-      <Card className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-100 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-            <tr>
-              <th className="px-5 py-2.5 font-medium">Vendor</th>
-              <th className="px-3 py-2.5 font-medium">Reach</th>
-              <th className="px-3 py-2.5 font-medium">Pitched to</th>
-              <th className="px-3 py-2.5 font-medium">Last pitch</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {rows.map((r) => (
-              <tr key={r.vendor.id} className="align-top">
-                <td className="px-5 py-3">
-                  <div className="font-medium text-slate-900">{r.vendor.name}</div>
-                  <div className="text-xs text-slate-500">{r.vendor.domain}</div>
-                </td>
-                <td className="px-3 py-3">
-                  {r.execs.length > 1 ? (
-                    <Badge variant={r.execs.length >= 3 ? "warning" : "brand"}>Pitched to {r.execs.length} of you</Badge>
-                  ) : (
-                    <Badge variant="outline">1 exec</Badge>
-                  )}
-                  {r.anyAccepted ? <div className="mt-1 text-xs text-emerald-700">Someone took a meeting</div> : null}
-                </td>
-                <td className="px-3 py-3">
-                  <div className="flex flex-col gap-1">
-                    {r.execs.map((e) => (
-                      <div key={e.id} className="flex flex-wrap items-center gap-1.5 text-xs">
-                        <span className={e.id === exec.id ? "font-semibold" : ""}>{e.id === exec.id ? "You" : e.name}</span>
-                        <Badge variant={tone(e.status)}>{STATUS_LABEL[e.status]}</Badge>
-                      </div>
-                    ))}
-                  </div>
-                </td>
-                <td className="whitespace-nowrap px-3 py-3 text-xs text-slate-500">{relativeTime(r.lastPitchedAt)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <Link href="/app/team" className="mb-4 inline-flex min-h-9 items-center gap-1 text-sm text-slate-600 hover:text-slate-900">
+        <ArrowLeft className="h-4 w-4" /> {appMessages[locale].nav.team}
+      </Link>
+      <PageHeader title={m.vendors} description={m.vendorsDescription} />
+      <Card className="divide-y divide-slate-100">
+        {rows.length === 0 ? <p className="p-8 text-center text-sm text-slate-500">{m.noVendors}</p> : null}
+        {rows.map((r) => (
+          <div key={r.vendor.id} className="space-y-2 p-4 text-sm">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <div>
+                <span className="font-medium text-slate-900">{r.vendor.name}</span> <span className="text-slate-500">{r.vendor.domain}</span>
+              </div>
+              <span className="text-xs text-slate-500">{m.last(relativeTime(r.lastPitchedAt, locale))}</span>
+            </div>
+            {r.execs.length > 1 || r.anyAccepted ? (
+              <p className="text-slate-600">{[r.execs.length > 1 ? m.several(r.execs.length) : null, r.anyAccepted ? m.met : null].filter(Boolean).join(". ")}</p>
+            ) : null}
+            <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
+              {r.execs.map((e) => (
+                <li key={e.id} className="flex items-center gap-1.5">
+                  {e.name} <Badge variant={tone(e.status)}>{pitchMessages[locale].status[e.status]}</Badge>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </Card>
     </div>
   );

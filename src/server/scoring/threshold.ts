@@ -1,22 +1,26 @@
 import type { PitchScore } from "@/types/domain";
+import { bestCaseTotal } from "./total";
 
-export const DEFAULT_THRESHOLD = 85;
+export const DEFAULT_THRESHOLD = 70;
 
-/** surfaced = becomes a Baseball Card. Paid Fast-Track always gets human review. */
-export function decideOutcome(score: Pick<PitchScore, "total" | "hardGates">, threshold: number, fastTrackPaid: boolean): "surfaced" | "filtered" {
-  if (fastTrackPaid) return "surfaced";
-  if (!score.hardGates.passed) return "filtered";
-  return score.total >= threshold ? "surfaced" : "filtered";
-}
+export type Outcome = "surfaced" | "filtered" | "needs_info";
 
 /**
- * Suggest a threshold that would have produced ~targetPerWeek cards over the scored history.
- * LLM scores aren't calibrated, so the threshold is tuned per exec from their own volume.
+ * surfaced = shown to the exec. A paid review is always shown. When an indispensable point is
+ * only unclear, and the answer could change the result, the vendor gets one follow-up question.
  */
+export function decideOutcome(score: Pick<PitchScore, "total" | "filterReasons" | "verdicts">, opts: { threshold: number; fastTrackPaid: boolean; canAskFollowUp: boolean }): Outcome {
+  if (opts.fastTrackPaid) return "surfaced";
+  if (score.filterReasons.length > 0) return "filtered";
+  const unclear = score.verdicts.some((v) => v.level === "must" && v.verdict === "unproven");
+  if (unclear) return opts.canAskFollowUp && bestCaseTotal(score.verdicts) >= opts.threshold ? "needs_info" : "filtered";
+  return score.total >= opts.threshold ? "surfaced" : "filtered";
+}
+
+/** Threshold that would have shown about `targetPerWeek` pitches over the scored history. */
 export function suggestThreshold(totals: number[], weeks: number, targetPerWeek = 2): number {
   if (totals.length === 0 || weeks <= 0) return DEFAULT_THRESHOLD;
   const sorted = [...totals].sort((a, b) => b - a);
   const k = Math.max(1, Math.round(targetPerWeek * weeks));
-  const idx = Math.min(sorted.length - 1, k - 1);
-  return Math.max(60, Math.min(95, sorted[idx]!));
+  return Math.max(50, Math.min(95, sorted[Math.min(sorted.length, k) - 1]!));
 }
