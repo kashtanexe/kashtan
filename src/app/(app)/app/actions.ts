@@ -106,7 +106,7 @@ export async function saveProfileAction(formData: FormData) {
   const exec = await getCurrentExec();
   const repo = getRepo();
   const slug = slugify(str(formData, "slug") || exec.slug);
-  if (slug !== exec.slug && (await repo.getExecBySlug(slug))) redirect("/app/onboarding/profile?error=slug");
+  if (slug.length < 2 || (slug !== exec.slug && (await repo.getExecBySlug(slug)))) redirect("/app/onboarding/profile?error=slug");
   await repo.updateExec(exec.id, {
     fullName: str(formData, "fullName").slice(0, 80) || exec.fullName,
     title: str(formData, "title").slice(0, 80),
@@ -132,6 +132,7 @@ export async function saveIntakeAction(formData: FormData) {
   const repo = getRepo();
   const back = ADDRESS_PAGES.find((p) => p === str(formData, "back")) ?? ADDRESS_PAGES[0];
   const other = alias ? await repo.getExecByAlias(alias) : null;
+  if (alias && !/^[a-z0-9.-]{2,64}$/.test(alias)) redirect(`${back}?error=alias`);
   if (other && other.id !== exec.id) redirect(`${back}?error=alias`);
   if (addresses.length === 0) redirect(`${back}?error=senders`);
   await repo.updateExec(exec.id, {

@@ -15,7 +15,7 @@ import { classifyAliasMessage, classifyRecipient } from "./classify-route";
 import { extractOriginalSender, MIN_CONFIDENCE } from "./extract-original-sender";
 import { triageEmail } from "./is-sales-pitch";
 import { checkLoopGuard } from "./loop-guard";
-import { verifyForwarder } from "./verify-forwarder";
+import { checkSender, verifyForwarder } from "./verify-forwarder";
 
 const OPT_OUT = /^\s*(stop|unsubscribe|d[ée]sinscri\w*|d[ée]sabonn\w*)\b/i;
 
@@ -111,8 +111,8 @@ export async function handleInbound(payload: PostmarkInboundPayload): Promise<In
   let guardHeaders = payload.Headers;
 
   if (routeType === "exec_forward") {
-    // 1) The forward must really come from the exec (DMARC / aligned DKIM)
-    const verdict = verifyForwarder({ fromEmail, headers: payload.Headers, verifiedAddresses: exec.verifiedAddresses });
+    // 1) The forward must really come from the exec
+    const verdict = verifyForwarder({ fromEmail, headers: payload.Headers, verifiedAddresses: exec.verifiedAddresses, secretMatches: route.secret === exec.aliasSecret });
     if (!verdict.verified) {
       return finish({ ...rec, authVerdict: `${verdict.reason}: ${verdict.detail}`, outcome: "dropped:spoofed_forward", note: "Forward failed sender authentication; nobody was contacted" });
     }
@@ -138,6 +138,11 @@ export async function handleInbound(payload: PostmarkInboundPayload): Promise<In
     else guardHeaders = []; // header-block forwards: the forward's own headers belong to the exec
     Object.assign(rec, withAuth);
   } else {
+    // Never send questions to someone whose address was borrowed.
+    const checks = checkSender(fromEmail, payload.Headers);
+    if (checks.serverRefused && !checks.signedByDomain) {
+      return finish({ ...rec, authVerdict: "auth_failed: server refused by the sender's domain", outcome: "dropped:spoofed_forward", note: "The sender's domain does not allow this server; nobody was contacted" });
+    }
     senderEmail = fromEmail;
     senderName = payload.FromFull?.Name || payload.FromName || "";
     subject = payload.Subject ?? "";

@@ -540,7 +540,7 @@ export function createSeed(now: Date = new Date(), locale: Locale = "en"): DemoD
         subject: s.source === "forward" ? `Fwd: ${s.subject}` : s.subject,
         originalSenderEmail: c.email,
         extractionMethod: s.source === "forward" ? "header_block" : "direct",
-        authVerdict: s.source === "forward" ? "dmarc=pass" : "n/a",
+        authVerdict: s.source === "forward" ? "dkim=valid" : "n/a",
         outcome: "challenge_sent",
         note: "",
         receivedAt: created,

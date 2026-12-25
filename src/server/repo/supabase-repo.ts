@@ -48,6 +48,18 @@ function fromRow<T>(row: Row | null | undefined): T | null {
 function fromRows<T>(rows: Row[] | null | undefined): T[] {
   return (rows ?? []).map((r) => fromRow<T>(r)!);
 }
+const PAGE = 1000;
+
+/** Supabase returns 1,000 rows at most per request, without saying that there are more. */
+async function allRows(page: (from: number, to: number) => PromiseLike<{ data: Row[] | null; error: { message: string } | null }>): Promise<Row[]> {
+  const rows: Row[] = [];
+  for (;;) {
+    const next = check(await page(rows.length, rows.length + PAGE - 1)) ?? [];
+    rows.push(...next);
+    if (next.length < PAGE) return rows;
+  }
+}
+
 function check<T>(res: { data: T; error: { message: string } | null }): T {
   if (res.error) throw new Error(`Supabase: ${res.error.message}`);
   return res.data;
@@ -112,10 +124,11 @@ export class SupabaseRepository implements Repository {
     return this.hydrateExec(check(await this.db.from("exec_profiles").select("*").eq("user_id", userId).maybeSingle()));
   }
   async listExecs(orgId?: string) {
-    let q = this.db.from("exec_profiles").select("*");
-    if (orgId) q = q.eq("org_id", orgId);
-    const rows = check(await q);
-    return (await Promise.all((rows ?? []).map((r) => this.hydrateExec(r)))).filter((e): e is ExecProfile => Boolean(e));
+    const rows = await allRows((from, to) => {
+      const q = this.db.from("exec_profiles").select("*").order("id").range(from, to);
+      return orgId ? q.eq("org_id", orgId) : q;
+    });
+    return (await Promise.all(rows.map((r) => this.hydrateExec(r)))).filter((e): e is ExecProfile => Boolean(e));
   }
   async createExec(input: Omit<ExecProfile, "id" | "createdAt">) {
     const row = check(await this.db.from("exec_profiles").insert(toRow({ ...input, id: randomId("exec") }, EXEC_VIRTUAL)).select().single());
@@ -203,7 +216,7 @@ export class SupabaseRepository implements Repository {
     return fromRow<VendorContact>(check(await this.db.from("vendor_contacts").select("*").eq("id", id).maybeSingle()));
   }
   async listVendors() {
-    return fromRows<Vendor>(check(await this.db.from("vendors").select("*")));
+    return fromRows<Vendor>(await allRows((from, to) => this.db.from("vendors").select("*").order("id").range(from, to)));
   }
   async addSuppression(email: string, reason: string) {
     const e = email.toLowerCase();
@@ -215,7 +228,7 @@ export class SupabaseRepository implements Repository {
     return Boolean(row);
   }
   async listSuppressions() {
-    return fromRows<Suppression>(check(await this.db.from("suppressions").select("*")));
+    return fromRows<Suppression>(await allRows((from, to) => this.db.from("suppressions").select("*").order("email").range(from, to)));
   }
 
   // ----- pitches ---------------------------------------------------------------
@@ -232,13 +245,17 @@ export class SupabaseRepository implements Repository {
     return fromRow<Pitch>(check(await this.db.from("pitches").update(toRow(patch, ["id", "createdAt", "updatedAt"])).eq("id", id).select().single()))!;
   }
   async listPitches(filter: PitchFilter = {}) {
-    let q = this.db.from("pitches").select("*").order("created_at", { ascending: false }).limit(500);
-    if (filter.execId) q = q.eq("exec_id", filter.execId);
-    if (filter.execIds) q = q.in("exec_id", filter.execIds);
-    if (filter.statuses) q = q.in("status", filter.statuses);
-    if (filter.vendorId) q = q.eq("vendor_id", filter.vendorId);
-    if (filter.fastTrack !== undefined) q = q.eq("fast_track", filter.fastTrack);
-    return fromRows<Pitch>(check(await q));
+    return fromRows<Pitch>(
+      await allRows((from, to) => {
+        let q = this.db.from("pitches").select("*").order("created_at", { ascending: false }).order("id").range(from, to);
+        if (filter.execId) q = q.eq("exec_id", filter.execId);
+        if (filter.execIds) q = q.in("exec_id", filter.execIds);
+        if (filter.statuses) q = q.in("status", filter.statuses);
+        if (filter.vendorId) q = q.eq("vendor_id", filter.vendorId);
+        if (filter.fastTrack !== undefined) q = q.eq("fast_track", filter.fastTrack);
+        return q;
+      }),
+    );
   }
   async saveAnswers(answers: PitchAnswers) {
     check(await this.db.from("pitch_answers").upsert(toRow(answers), { onConflict: "pitch_id" }));
@@ -261,7 +278,7 @@ export class SupabaseRepository implements Repository {
     return fromRow<Decision>(check(await this.db.from("decisions").select("*").eq("pitch_id", pitchId).maybeSingle()));
   }
   async listDecisions(execId: string) {
-    return fromRows<Decision>(check(await this.db.from("decisions").select("*").eq("exec_id", execId)));
+    return fromRows<Decision>(await allRows((from, to) => this.db.from("decisions").select("*").eq("exec_id", execId).order("pitch_id").range(from, to)));
   }
 
   // ----- payments --------------------------------------------------------------
@@ -280,9 +297,12 @@ export class SupabaseRepository implements Repository {
     return fromRow<Payment>(check(await this.db.from("payments").select("*").eq("checkout_session_id", sessionId).maybeSingle()));
   }
   async listPayments(filter: { status?: Payment["status"] } = {}) {
-    let q = this.db.from("payments").select("*");
-    if (filter.status) q = q.eq("status", filter.status);
-    return fromRows<Payment>(check(await q));
+    return fromRows<Payment>(
+      await allRows((from, to) => {
+        const q = this.db.from("payments").select("*").order("id").range(from, to);
+        return filter.status ? q.eq("status", filter.status) : q;
+      }),
+    );
   }
 
   // ----- intake & email --------------------------------------------------------
@@ -350,7 +370,9 @@ export class SupabaseRepository implements Repository {
     return fromRow<MailboxConnection>(check(await this.db.from("mailbox_connections").select("*").eq("exec_id", execId).maybeSingle()));
   }
   async listMailboxes() {
-    return fromRows<MailboxConnection>(check(await this.db.from("mailbox_connections").select("*").eq("status", "active").order("last_sync_at", { nullsFirst: true })));
+    return fromRows<MailboxConnection>(
+      await allRows((from, to) => this.db.from("mailbox_connections").select("*").eq("status", "active").order("last_sync_at", { nullsFirst: true }).order("id").range(from, to)),
+    );
   }
   async saveMailbox(input: Omit<MailboxConnection, "id" | "createdAt">) {
     return fromRow<MailboxConnection>(

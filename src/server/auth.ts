@@ -1,5 +1,6 @@
 import { randomInt } from "node:crypto";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { getLocale } from "@/i18n/server";
 import { features } from "@/lib/env";
 import { slugify } from "@/lib/utils";
@@ -13,9 +14,10 @@ import type { ExecProfile } from "@/types/domain";
 /**
  * The signed-in exec. Demo mode: the seeded demo exec (no login).
  * Supabase mode: the magic-link user; their exec profile is claimed by email
- * (e.g. the seeded one) or created on first visit.
+ * (e.g. the seeded one) or created on first visit. Kept for the request, because a page and
+ * its layout ask at the same time and would each create a profile.
  */
-export async function getCurrentExec(): Promise<ExecProfile> {
+export const getCurrentExec = cache(async (): Promise<ExecProfile> => {
   const repo = getRepo();
   if (!features.supabase()) {
     const exec = (await repo.getExec(DEMO_EXEC_ID)) ?? (await repo.listExecs())[0];
@@ -67,7 +69,7 @@ export async function getCurrentExec(): Promise<ExecProfile> {
     verifiedAddresses: [email],
     onboardedAt: null,
   });
-}
+});
 
 /** The alias secret decides who may forward mail in, so it must not be guessable. */
 function randomLetters(length: number): string {

@@ -5,6 +5,7 @@ import { criteriaToAsk } from "@/lib/criteria/questions";
 import { digestFrom } from "@/lib/email/headers";
 import { sendEmail } from "@/lib/email/provider";
 import { firstName, formatDate } from "@/lib/utils";
+import { fastTrackOffered } from "@/server/payments/offered";
 import { getRepo } from "@/server/repo";
 import { scorePitch } from "@/server/scoring/score-pitch";
 import { decideOutcome } from "@/server/scoring/threshold";
@@ -84,7 +85,7 @@ export async function submitBrief(pitchId: string, input: BriefInput): Promise<S
   if (current.status === "received") current = await repo.updatePitch(pitchId, { status: "challenged" });
   if (current.status === "challenged") current = await repo.updatePitch(pitchId, { status: "brief_submitted", submittedAt: new Date().toISOString() });
 
-  if (input.choice === "fast_track" && exec.fastTrackEnabled) {
+  if (input.choice === "fast_track" && fastTrackOffered(exec)) {
     if (current.status !== "awaiting_payment") {
       assertTransition(current.status, "awaiting_payment");
       await repo.updatePitch(pitchId, { status: "awaiting_payment" });

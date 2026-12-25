@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { challengeReminderEmail } from "@emails/vendor";
+import { logger } from "@/lib/logger";
 import { isAuthorizedCron } from "@/lib/route-auth";
 import { briefUrl } from "@/server/pitches/links";
 import { FOLLOW_UP_DAYS } from "@/server/pitches/submit-brief";
@@ -30,9 +31,13 @@ export async function GET(req: NextRequest) {
     if (age >= REMIND_AFTER_DAYS && !p.reminderSentAt) {
       const [exec, contact] = await Promise.all([repo.getExec(p.execId), repo.getContact(p.contactId)]);
       if (!exec || !contact || (await repo.isSuppressed(contact.email))) continue;
-      await sendToVendor("challenge_reminder", p, exec, (x) => challengeReminderEmail({ ...x, briefUrl: briefUrl(p.id), originalSubject: p.subject }));
-      await repo.updatePitch(p.id, { reminderSentAt: new Date().toISOString() });
-      reminded.push(p.id);
+      try {
+        await sendToVendor("challenge_reminder", p, exec, (x) => challengeReminderEmail({ ...x, briefUrl: briefUrl(p.id), originalSubject: p.subject }));
+        await repo.updatePitch(p.id, { reminderSentAt: new Date().toISOString() });
+        reminded.push(p.id);
+      } catch (err) {
+        logger.error("reminder failed", { pitchId: p.id, err: String(err) });
+      }
     }
   }
   // Follow-up questions left unanswered: the pitch goes to "filtered", with the unclear point as the reason.

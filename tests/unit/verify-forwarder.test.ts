@@ -3,42 +3,43 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { PostmarkInboundPayload } from "@/lib/email/types";
 import { classifyAliasMessage, classifyRecipient } from "@/server/intake/classify-route";
-import { parseAuthenticationResults, verifyForwarder } from "@/server/intake/verify-forwarder";
+import { verifyForwarder } from "@/server/intake/verify-forwarder";
 
 const load = (name: string) =>
   JSON.parse(fs.readFileSync(path.join(__dirname, "../fixtures/inbound", name), "utf8")) as PostmarkInboundPayload;
 const addrs = ["claire.dubois@northwindpay.eu"];
 
-describe("verify forwarder (DMARC / DKIM alignment)", () => {
-  it("accepts a DMARC-pass forward from a verified exec address", () => {
-    const p = load("gmail-web-forward.json");
-    expect(verifyForwarder({ fromEmail: p.From, headers: p.Headers, verifiedAddresses: addrs })).toMatchObject({ verified: true, via: "dmarc" });
+const check = (headers: PostmarkInboundPayload["Headers"], secretMatches = true) => verifyForwarder({ fromEmail: addrs[0]!, headers, verifiedAddresses: addrs, secretMatches });
+const tests = (value: string) => ({ Name: "X-Spam-Tests", Value: value });
+const spf = (value: string) => ({ Name: "Received-SPF", Value: value });
+const goodSpf = spf("Pass (sender SPF authorized) identity=mailfrom; client-ip=203.0.113.7; helo=mail.example; envelope-from=claire.dubois@northwindpay.eu; receiver=x@in.filtr.example");
+
+describe("verify forwarder", () => {
+  it("accepts a forward signed by the client's domain", () => {
+    expect(check(load("gmail-web-forward.json").Headers, false)).toMatchObject({ verified: true, via: "dkim" });
   });
 
-  it("rejects a spoofed exec (dmarc=fail)", () => {
-    const p = load("spoofed-exec.json");
-    expect(verifyForwarder({ fromEmail: p.From, headers: p.Headers, verifiedAddresses: addrs })).toMatchObject({ verified: false, reason: "auth_failed" });
+  it("rejects a spoofed forward, unknown senders and missing checks", () => {
+    expect(check(load("spoofed-exec.json").Headers)).toMatchObject({ verified: false, reason: "auth_failed" });
+    expect(verifyForwarder({ fromEmail: "x@y.com", headers: [], verifiedAddresses: addrs, secretMatches: true })).toMatchObject({ reason: "not_exec_address" });
+    expect(check([])).toMatchObject({ reason: "no_auth_results" });
   });
 
-  it("rejects unknown senders and missing auth results", () => {
-    expect(verifyForwarder({ fromEmail: "x@y.com", headers: [], verifiedAddresses: addrs })).toMatchObject({ reason: "not_exec_address" });
-    expect(verifyForwarder({ fromEmail: addrs[0]!, headers: [], verifiedAddresses: addrs })).toMatchObject({ reason: "no_auth_results" });
+  it("accepts an unsigned forward from an allowed server only with the secret address", () => {
+    const headers = [tests("HTML_MESSAGE,SPF_PASS"), goodSpf];
+    expect(check(headers, true)).toMatchObject({ verified: true, via: "spf" });
+    expect(check(headers, false).verified).toBe(false);
   });
 
-  it("accepts an aligned DKIM pass when there is no DMARC result", () => {
-    const headers = [{ Name: "Authentication-Results", Value: "mx; dkim=pass header.i=@mail.northwindpay.eu; spf=softfail" }];
-    expect(verifyForwarder({ fromEmail: addrs[0]!, headers, verifiedAddresses: addrs })).toMatchObject({ verified: true, via: "dkim" });
+  it("rejects a server that is only allowed for another domain", () => {
+    expect(check([tests("DKIM_SIGNED,DKIM_VALID,SPF_PASS"), spf("Pass identity=mailfrom; envelope-from=a@attacker.example; receiver=x")]).verified).toBe(false);
   });
 
-  it("rejects an unaligned DKIM pass (signed by a third party)", () => {
-    const headers = [{ Name: "Authentication-Results", Value: "mx; dkim=pass header.d=sendgrid.net" }];
-    expect(verifyForwarder({ fromEmail: addrs[0]!, headers, verifiedAddresses: addrs }).verified).toBe(false);
-  });
-
-  it("parses comments and multiple methods", () => {
-    const r = parseAuthenticationResults(["mx.google.com; dkim=pass (2048-bit key) header.d=a.com; dmarc=pass (p=NONE) header.from=a.com"]);
-    expect(r.map((x) => x.method)).toEqual(["dkim", "dmarc"]);
-    expect(r[1]!.props["header.from"]).toBe("a.com");
+  it("is not fooled by headers that the sender wrote", () => {
+    const forged = { Name: "Authentication-Results", Value: "mx.postmarkapp.com; dkim=pass header.d=northwindpay.eu; dmarc=pass header.from=northwindpay.eu" };
+    expect(check([tests("SPF_FAIL"), forged]).verified).toBe(false);
+    expect(check([tests("SPF_FAIL"), tests("DKIM_VALID_AU,SPF_PASS"), goodSpf]).verified).toBe(false);
+    expect(check([tests("SPF_PASS"), spf("Pass identity=mailfrom; envelope-from=a@attacker.example"), goodSpf]).verified).toBe(false);
   });
 });
 

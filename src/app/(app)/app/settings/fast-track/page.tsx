@@ -5,7 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import { appMessages } from "@/i18n/messages/app";
 import { titled } from "@/i18n/metadata";
 import { getLocale } from "@/i18n/server";
-import { features } from "@/lib/env";
+import { features, isDemoMode } from "@/lib/env";
 import { formatMoney } from "@/lib/utils";
 import { getCurrentExec } from "@/server/auth";
 import { listPitchViews } from "@/server/pitches/views";
@@ -48,7 +48,7 @@ export default async function PaidReviewSettingsPage({ searchParams }: { searchP
             <div>
               <Label htmlFor="price">{m.fastTrack.price}</Label>
               <Input id="price" name="price" type="number" inputMode="numeric" min={10} max={500} defaultValue={exec.fastTrackPriceCents / 100} className="w-28" />
-              {features.stripe() ? null : <p className="field-hint">{m.fastTrack.simulated}</p>}
+              {features.stripe() ? null : <p className="field-hint">{isDemoMode() ? m.fastTrack.simulated : m.fastTrack.notConnected}</p>}
             </div>
             <div className="space-y-4 rounded-xl border border-slate-200 p-4">
               <Switch name="charityEnabled" defaultChecked={exec.charityEnabled} label={m.fastTrack.charity} description={m.fastTrack.charityHint} />

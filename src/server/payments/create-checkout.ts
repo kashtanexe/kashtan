@@ -1,5 +1,5 @@
 import { vendorMessages } from "@/i18n/messages/vendor";
-import { features } from "@/lib/env";
+import { features, isDemoMode } from "@/lib/env";
 import { getStripe } from "@/lib/stripe";
 import { signToken } from "@/lib/tokens";
 import { firstName, randomId } from "@/lib/utils";
@@ -59,6 +59,7 @@ export async function createFastTrackCheckout(pitchId: string): Promise<{ url: s
     return { url: session.url! };
   }
 
+  if (!isDemoMode()) throw new Error("Payments are not connected");
   const sessionId = randomId("cs_demo");
   await repo.createPayment({
     pitchId,
@@ -80,6 +81,6 @@ export async function createFastTrackCheckout(pitchId: string): Promise<{ url: s
 
 /** Demo checkout "Pay" button. */
 export async function completeDemoCheckout(sessionId: string) {
-  if (features.stripe()) throw new Error("Simulated payments are disabled when Stripe is configured");
+  if (!isDemoMode()) throw new Error("Demo only");
   return markPaymentPaid(sessionId, `pi_demo_${sessionId.slice(-8)}`);
 }

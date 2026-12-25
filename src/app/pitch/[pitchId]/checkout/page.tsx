@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { vendorMessages } from "@/i18n/messages/vendor";
 import { getLocale } from "@/i18n/server";
-import { features } from "@/lib/env";
+import { isDemoMode } from "@/lib/env";
 import { firstName, formatMoney } from "@/lib/utils";
 import { canAccessPitch } from "@/server/pitches/access";
 import { getRepo } from "@/server/repo";
@@ -14,7 +14,7 @@ import { completeDemoPaymentAction } from "../actions";
 export default async function TestCheckoutPage({ params, searchParams }: { params: Promise<{ pitchId: string }>; searchParams: Promise<{ session?: string; t?: string }> }) {
   const { pitchId } = await params;
   const sp = await searchParams;
-  if (features.stripe() || !sp.session || !canAccessPitch(pitchId, sp.t)) notFound();
+  if (!isDemoMode() || !sp.session || !canAccessPitch(pitchId, sp.t)) notFound();
   const repo = getRepo();
   const [payment, pitch, locale] = await Promise.all([repo.getPaymentBySession(sp.session), repo.getPitch(pitchId), getLocale()]);
   if (!payment || !pitch || payment.pitchId !== pitchId) notFound();

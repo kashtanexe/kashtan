@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isDemoMode } from "@/lib/env";
+import { logger } from "@/lib/logger";
 import { isAuthorizedCron } from "@/lib/route-auth";
 import { sendDigest } from "@/server/digest/build-digest";
 import { isDigestDue, weekKey } from "@/server/digest/select-due-execs";
@@ -22,8 +23,13 @@ export async function GET(req: NextRequest) {
   for (const exec of execs) {
     const already = Boolean(await repo.getDigestRun(exec.id, weekKey(now, exec.timezone)));
     if (!force && !isDigestDue(exec, now, already)) continue;
-    await sendDigest(exec, now);
-    sent.push(exec.id);
+    try {
+      await sendDigest(exec, now);
+      sent.push(exec.id);
+    } catch (err) {
+      // The next hourly run tries again; the others still get theirs.
+      logger.error("weekly summary failed", { execId: exec.id, err: String(err) });
+    }
   }
   return NextResponse.json({ checked: execs.length, sent });
 }

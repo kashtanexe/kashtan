@@ -29,8 +29,8 @@
   "Subject": "Fwd: Red teaming onder DORA (TLPT)",
   "Headers": [
     {
-      "Name": "Authentication-Results",
-      "Value": "mx.postmarkapp.com; dkim=pass header.d=northwindpay.eu header.s=selector1; spf=pass smtp.mailfrom=northwindpay.eu; dmarc=pass (p=REJECT sp=REJECT) header.from=northwindpay.eu"
+      "Name": "X-Spam-Tests",
+      "Value": "DKIM_SIGNED,DKIM_VALID,DKIM_VALID_AU,SPF_PASS"
     }
   ],
   "TextBody": "---------- Doorgestuurd bericht ---------\nVan: Erik Lund <erik.lund@northlight-sec.eu>\nDate: ma 19 okt 2026 om 08:30\nSubject: Red teaming onder DORA (TLPT)\nTo: <claire.dubois@northwindpay.eu>\n\nBeste Claire,\n\nWe hebben nog twee TLPT-slots in H1 2027.\n\nErik"

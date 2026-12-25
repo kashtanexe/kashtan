@@ -1,6 +1,7 @@
 import { challengeEmail, vendorVerifyEmail } from "@emails/vendor";
 import { opaqueToken } from "@/lib/tokens";
 import { formatMoney } from "@/lib/utils";
+import { fastTrackOffered } from "@/server/payments/offered";
 import { getRepo } from "@/server/repo";
 import { upsertVendor } from "@/server/vendors/upsert-vendor";
 import type { ExecProfile, Locale, Pitch, PitchSource } from "@/types/domain";
@@ -53,7 +54,7 @@ function sendQuestions(kind: "challenge" | "challenge_resend", pitch: Pitch, exe
       companyName: exec.companyName,
       originalSubject: pitch.subject,
       briefUrl: briefUrl(pitch.id),
-      fastTrackPrice: exec.fastTrackEnabled ? formatMoney(exec.fastTrackPriceCents, exec.currency, pitch.locale) : null,
+      fastTrackPrice: fastTrackOffered(exec) ? formatMoney(exec.fastTrackPriceCents, exec.currency, pitch.locale) : null,
     }),
   );
 }

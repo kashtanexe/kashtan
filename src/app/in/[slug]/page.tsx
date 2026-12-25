@@ -7,6 +7,7 @@ import { vendorMessages } from "@/i18n/messages/vendor";
 import { getLocale } from "@/i18n/server";
 import { isDemoMode } from "@/lib/env";
 import { firstName, formatMoney, initials } from "@/lib/utils";
+import { fastTrackOffered } from "@/server/payments/offered";
 import { getRepo } from "@/server/repo";
 import { VendorShell } from "../../vendor-shell";
 import { startPitchAction } from "./actions";
@@ -85,7 +86,7 @@ export default async function PublicLinkPage({ params, searchParams }: { params:
               </div>
             ))}
           </dl>
-          {exec.fastTrackEnabled ? (
+          {fastTrackOffered(exec) ? (
             <p className="text-sm text-slate-600">
               {m.fastTrack(formatMoney(exec.fastTrackPriceCents, exec.currency, locale))} {exec.charityEnabled && exec.charityName ? m.charity(exec.charityName) : ""}
             </p>

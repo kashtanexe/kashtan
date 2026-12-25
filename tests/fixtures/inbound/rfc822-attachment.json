@@ -36,8 +36,8 @@
   "Subject": "Fwd: Browser DLP for GenAI",
   "Headers": [
     {
-      "Name": "Authentication-Results",
-      "Value": "mx.postmarkapp.com; dkim=pass header.d=northwindpay.eu header.s=selector1; spf=pass smtp.mailfrom=northwindpay.eu; dmarc=pass (p=REJECT sp=REJECT) header.from=northwindpay.eu"
+      "Name": "X-Spam-Tests",
+      "Value": "DKIM_SIGNED,DKIM_VALID,DKIM_VALID_AU,SPF_PASS"
     }
   ],
   "TextBody": "See attached."

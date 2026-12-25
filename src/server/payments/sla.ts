@@ -21,7 +21,9 @@ export function isSlaBreached(payment: Pick<Payment, "status" | "slaDeadline">, 
 }
 
 export async function refundPayment(payment: Payment): Promise<string> {
-  if (payment.provider === "stripe" && features.stripe() && payment.paymentIntentId) {
+  if (payment.provider === "stripe") {
+    // Never mark as refunded what was not.
+    if (!features.stripe() || !payment.paymentIntentId) throw new Error(`Payment ${payment.id} cannot be refunded: Stripe is not connected or the payment has no intent`);
     const refund = await getStripe().refunds.create(
       { payment_intent: payment.paymentIntentId, reason: "requested_by_customer", metadata: { reason: "sla_missed", pitchId: payment.pitchId } },
       { idempotencyKey: `sla-refund-${payment.id}` },

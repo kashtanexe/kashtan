@@ -29,8 +29,8 @@
   "Subject": "WG: SIEM-Kosten halbieren",
   "Headers": [
     {
-      "Name": "Authentication-Results",
-      "Value": "mx.postmarkapp.com; dkim=pass header.d=northwindpay.eu header.s=selector1; spf=pass smtp.mailfrom=northwindpay.eu; dmarc=pass (p=REJECT sp=REJECT) header.from=northwindpay.eu"
+      "Name": "X-Spam-Tests",
+      "Value": "DKIM_SIGNED,DKIM_VALID,DKIM_VALID_AU,SPF_PASS"
     }
   ],
   "TextBody": "FYI\n\n-----Ursprüngliche Nachricht-----\nVon: Katrin Weber [mailto:k.weber@logwerk.de]\nGesendet: Montag, 19. Oktober 2026 07:55\nAn: Dubois, Claire <claire.dubois@northwindpay.eu>\nBetreff: SIEM-Kosten halbieren\n\nHallo Frau Dubois,\n\nwir senken SIEM-Kosten um 40 %. Hätten Sie 15 Minuten?\n\nKatrin Weber"

@@ -1,91 +1,61 @@
 import { getHeaders, type PostmarkHeader } from "@/lib/email/types";
 
-export interface AuthResult {
-  method: string; // dmarc | dkim | spf
-  result: string; // pass | fail | none | ...
-  props: Record<string, string>; // header.from, header.d, header.i, smtp.mailfrom ...
-}
-
 /**
- * Parse RFC 8601 Authentication-Results headers into method/result/props triples.
- * Example: "mx.google.com; dkim=pass header.i=@bigco.com header.s=s1; spf=pass smtp.mailfrom=bigco.com; dmarc=pass (p=REJECT) header.from=bigco.com"
+ * Postmark checks each incoming email and reports the result in its own headers:
+ * X-Spam-Tests lists what passed (DKIM_VALID_AU = signed by the domain in From), and
+ * Received-SPF names the address the sending server was allowed to use.
+ * https://postmarkapp.com/developer/user-guide/inbound/parse-an-email
+ *
+ * Postmark does not write Authentication-Results. That header comes from the sender, who can
+ * put anything in it, so it is never read. A sender could also add copies of Postmark's own
+ * headers: a check only counts when every copy agrees.
  */
-export function parseAuthenticationResults(values: string[]): AuthResult[] {
-  const out: AuthResult[] = [];
-  for (const raw of values) {
-    // Drop comments in parentheses, then split on ';' — first segment is the authserv-id.
-    const cleaned = raw.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ");
-    const segments = cleaned.split(";").map((s) => s.trim()).filter(Boolean);
-    for (const seg of segments) {
-      const m = seg.match(/^([a-z0-9-]+)\s*=\s*([a-z0-9-]+)(.*)$/i);
-      if (!m) continue;
-      const [, method, result, rest] = m;
-      if (!["dmarc", "dkim", "spf", "arc"].includes(method!.toLowerCase())) continue;
-      const props: Record<string, string> = {};
-      for (const pm of rest!.matchAll(/([a-z0-9.-]+)\s*=\s*("[^"]*"|[^\s]+)/gi)) {
-        props[pm[1]!.toLowerCase()] = pm[2]!.replace(/^"|"$/g, "").toLowerCase();
-      }
-      out.push({ method: method!.toLowerCase(), result: result!.toLowerCase(), props });
-    }
-  }
-  return out;
+export interface SenderChecks {
+  /** False when Postmark's headers are missing, for example if its spam checks are off. */
+  present: boolean;
+  signedByDomain: boolean;
+  /** The sending server is allowed for this same domain. */
+  serverAllowed: boolean;
+  /** The domain says that this server may not send for it. */
+  serverRefused: boolean;
 }
 
-/** Organisational-domain alignment (relaxed): equal, or one is a subdomain of the other. */
+export function checkSender(fromEmail: string, headers: PostmarkHeader[] | undefined): SenderChecks {
+  const domain = fromEmail.split("@")[1] ?? "";
+  const tests = getHeaders(headers, "X-Spam-Tests").map((v) => new Set(v.toUpperCase().split(/[\s,]+/)));
+  const spf = getHeaders(headers, "Received-SPF");
+  const all = (test: string) => tests.length > 0 && tests.every((t) => t.has(test));
+  const allowedFor = (value: string) => /^\s*pass\b/i.test(value) && domainsAlign(/envelope-from="?<?([^;\s">]+)/i.exec(value)?.[1]?.split("@")[1] ?? "", domain);
+  return {
+    present: tests.length > 0,
+    signedByDomain: all("DKIM_VALID_AU"),
+    serverAllowed: all("SPF_PASS") && spf.length > 0 && spf.every(allowedFor),
+    serverRefused: tests.some((t) => t.has("SPF_FAIL")),
+  };
+}
+
+/** Equal, or one is a subdomain of the other. */
 export function domainsAlign(a: string, b: string): boolean {
-  const x = a.toLowerCase().replace(/^@/, "");
-  const y = b.toLowerCase().replace(/^@/, "");
+  const x = a.toLowerCase();
+  const y = b.toLowerCase();
   if (!x || !y) return false;
   return x === y || x.endsWith(`.${y}`) || y.endsWith(`.${x}`);
 }
 
-export type ForwarderVerdict =
-  | { verified: true; via: "dmarc" | "dkim"; detail: string }
-  | { verified: false; reason: "not_exec_address" | "auth_failed" | "no_auth_results"; detail: string };
-
-export interface VerifyForwarderInput {
-  fromEmail: string;
-  headers?: PostmarkHeader[];
-  verifiedAddresses: string[];
-}
+export type ForwarderVerdict = { verified: true; via: "dkim" | "spf"; detail: string } | { verified: false; reason: "not_exec_address" | "auth_failed" | "no_auth_results"; detail: string };
 
 /**
- * A forward is trusted only if (1) it comes from one of the exec's verified addresses and
- * (2) the From domain is authenticated: DMARC pass, or an aligned DKIM pass.
- * Otherwise anyone could make us fire challenge emails at arbitrary third parties.
+ * A forward is trusted only if it comes from one of the client's own addresses and really from that
+ * domain: signed by it, or sent by an allowed server to the forwarding address with the right secret.
+ * Many small Microsoft 365 companies have no signature of their own, hence the second way.
+ * Without this, anyone could make FILTR write to strangers.
  */
-export function verifyForwarder(input: VerifyForwarderInput): ForwarderVerdict {
+export function verifyForwarder(input: { fromEmail: string; headers?: PostmarkHeader[]; verifiedAddresses: string[]; secretMatches: boolean }): ForwarderVerdict {
   const from = input.fromEmail.trim().toLowerCase();
-  const allowed = input.verifiedAddresses.map((a) => a.trim().toLowerCase());
-  if (!allowed.includes(from)) {
-    return { verified: false, reason: "not_exec_address", detail: `${from} is not a verified exec address` };
-  }
-  const fromDomain = from.split("@")[1] ?? "";
-  const results = parseAuthenticationResults(getHeaders(input.headers, "Authentication-Results"));
-  if (results.length === 0) {
-    return { verified: false, reason: "no_auth_results", detail: "No Authentication-Results header" };
-  }
-
-  const dmarc = results.find((r) => r.method === "dmarc");
-  if (dmarc?.result === "pass" && (!dmarc.props["header.from"] || domainsAlign(dmarc.props["header.from"], fromDomain))) {
-    return { verified: true, via: "dmarc", detail: `dmarc=pass header.from=${dmarc.props["header.from"] ?? fromDomain}` };
-  }
-  if (dmarc && dmarc.result !== "pass" && dmarc.result !== "none") {
-    return { verified: false, reason: "auth_failed", detail: `dmarc=${dmarc.result}` };
-  }
-
-  const dkimAligned = results.find((r) => {
-    if (r.method !== "dkim" || r.result !== "pass") return false;
-    const d = r.props["header.d"] ?? (r.props["header.i"] ?? "").split("@").pop() ?? "";
-    return domainsAlign(d, fromDomain);
-  });
-  if (dkimAligned) {
-    return { verified: true, via: "dkim", detail: `dkim=pass aligned with ${fromDomain}` };
-  }
-
-  return {
-    verified: false,
-    reason: "auth_failed",
-    detail: `No DMARC pass or aligned DKIM pass for ${fromDomain}`,
-  };
+  if (!input.verifiedAddresses.some((a) => a.trim().toLowerCase() === from)) return { verified: false, reason: "not_exec_address", detail: `${from} is not one of the client's addresses` };
+  const checks = checkSender(from, input.headers);
+  if (!checks.present) return { verified: false, reason: "no_auth_results", detail: "No X-Spam-Tests header from Postmark" };
+  if (checks.signedByDomain) return { verified: true, via: "dkim", detail: "Signed by the sender's domain" };
+  if (checks.serverAllowed && input.secretMatches) return { verified: true, via: "spf", detail: "Allowed server and correct forwarding address" };
+  return { verified: false, reason: "auth_failed", detail: "Neither signed by the sender's domain nor sent by an allowed server to the secret address" };
 }

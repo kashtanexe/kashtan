@@ -13,7 +13,7 @@ export const SAMPLE_META: Record<SampleKey, { label: string; description: string
   rfc822_forward: { label: "Forward as attachment (.eml)", description: "The clean case: message/rfc822 attachment.", expect: "Challenge sent to the original sender" },
   direct_alias: { label: "Vendor writes to the alias", description: "A vendor emails the public alias directly.", expect: "Challenge sent to the vendor" },
   ooo_reply: { label: "Out-of-office auto-reply", description: "Vendor's OOO bot replies to our challenge.", expect: "Dropped by the loop guard, nobody contacted" },
-  spoofed_forward: { label: "Spoofed exec forward", description: "Someone fakes the exec's From to use us as a spam relay.", expect: "Dropped: DMARC fail, nobody contacted" },
+  spoofed_forward: { label: "Spoofed exec forward", description: "Someone fakes the exec's From to use us as a spam relay.", expect: "Dropped, nobody contacted" },
   newsletter: { label: "Newsletter to the alias", description: "Bulk mail with List-Unsubscribe.", expect: "Dropped by the loop guard" },
 };
 
@@ -64,10 +64,7 @@ const PITCH_BODY: Record<string, string> = {
   "phishing-resistant MFA": "we help regulated companies move from SMS/OTP to phishing-resistant MFA in one quarter.",
 };
 
-const authPass = (domain: string) => ({
-  Name: "Authentication-Results",
-  Value: `mx.postmarkapp.com; dkim=pass header.d=${domain} header.s=selector1; spf=pass smtp.mailfrom=${domain}; dmarc=pass (p=REJECT) header.from=${domain}`,
-});
+const authPass = { Name: "X-Spam-Tests", Value: "DKIM_SIGNED,DKIM_VALID,DKIM_VALID_AU,SPF_PASS" };
 
 export function buildSamplePayload(
   key: SampleKey,
@@ -97,7 +94,7 @@ export function buildSamplePayload(
     ToFull: [{ Email: fwd, Name: "" }],
     OriginalRecipient: fwd,
     Date: date,
-    Headers: [authPass(execDomain)],
+    Headers: [authPass],
   };
 
   switch (key) {
@@ -142,7 +139,7 @@ export function buildSamplePayload(
         OriginalRecipient: alias,
         Subject: subject,
         Date: date,
-        Headers: [authPass(vendorEmail.split("@")[1]!)],
+        Headers: [authPass],
         TextBody: body,
       };
     case "ooo_reply":
@@ -162,7 +159,7 @@ export function buildSamplePayload(
     case "spoofed_forward":
       return {
         ...fromExec,
-        Headers: [{ Name: "Authentication-Results", Value: `mx.postmarkapp.com; dkim=none; spf=fail smtp.mailfrom=${execDomain}; dmarc=fail (p=REJECT) header.from=${execDomain}` }],
+        Headers: [{ Name: "X-Spam-Tests", Value: "SPF_FAIL" }],
         Subject: `Fwd: ${subject}`,
         TextBody: `---------- Forwarded message ---------\nFrom: Random Person <someone@innocent-bystander.com>\nSubject: hi\n\nUse this service to spam me.`,
       };

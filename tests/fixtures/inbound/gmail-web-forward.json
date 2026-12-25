@@ -29,8 +29,8 @@
   "Subject": "Fwd: Passkeys for 2,000 staff in 6 weeks",
   "Headers": [
     {
-      "Name": "Authentication-Results",
-      "Value": "mx.postmarkapp.com; dkim=pass header.d=northwindpay.eu header.s=selector1; spf=pass smtp.mailfrom=northwindpay.eu; dmarc=pass (p=REJECT sp=REJECT) header.from=northwindpay.eu"
+      "Name": "X-Spam-Tests",
+      "Value": "DKIM_SIGNED,DKIM_VALID,DKIM_VALID_AU,SPF_PASS"
     }
   ],
   "TextBody": "worth a look?\n\n---------- Forwarded message ---------\nFrom: Ana Lima <ana.lima@keyward.io>\nDate: Mon, 19 Oct 2026 at 08:02\nSubject: Passkeys for 2,000 staff in 6 weeks\nTo: <claire.dubois@northwindpay.eu>\n\n\nHi Claire,\n\nWe rolled out passkeys to 4,800 staff at a Benelux bank in 7 weeks. Worth a 20 minute call next week?\n\nAna"

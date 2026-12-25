@@ -7,6 +7,7 @@ import { criteriaToAsk } from "@/lib/criteria/questions";
 import { firstName, formatMoney, initials } from "@/lib/utils";
 import { canAccessPitch } from "@/server/pitches/access";
 import { getPitchView } from "@/server/pitches/views";
+import { fastTrackOffered } from "@/server/payments/offered";
 import { getRepo } from "@/server/repo";
 import { VendorShell } from "../../vendor-shell";
 import { submitBriefAction, submitFollowUpAction } from "./actions";
@@ -64,7 +65,7 @@ export default async function OfferPage({ params, searchParams }: { params: Prom
               questions={criteriaToAsk(set?.criteria ?? []).map(({ id, question, answerType }) => ({ id, question, answerType }))}
               defaults={{ contactName: view.answers?.contactName ?? vendorName, companyName: view.answers?.companyName ?? view.vendor.name }}
               execFirstName={first}
-              fastTrackPrice={exec.fastTrackEnabled ? formatMoney(exec.fastTrackPriceCents, exec.currency, locale) : null}
+              fastTrackPrice={fastTrackOffered(exec) ? formatMoney(exec.fastTrackPriceCents, exec.currency, locale) : null}
               charityName={exec.charityEnabled && exec.charityName ? exec.charityName : null}
             />
           )}

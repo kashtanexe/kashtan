@@ -29,8 +29,8 @@
   "Subject": "Fwd: please contact",
   "Headers": [
     {
-      "Name": "Authentication-Results",
-      "Value": "mx.postmarkapp.com; dkim=none; spf=fail smtp.mailfrom=northwindpay.eu; dmarc=fail (p=REJECT) header.from=northwindpay.eu"
+      "Name": "X-Spam-Tests",
+      "Value": "SPF_FAIL"
     }
   ],
   "TextBody": "---------- Forwarded message ---------\nFrom: Victim <victim@innocent-company.com>\nSubject: hello\n\nSpam relay attempt."

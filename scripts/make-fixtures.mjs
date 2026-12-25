@@ -9,7 +9,7 @@ fs.mkdirSync(dir, { recursive: true });
 const EXEC = "claire.dubois@northwindpay.eu";
 const FWD = "claire.dubois+k7f3q9@in.filtr.example";
 const ALIAS = "claire.dubois@in.filtr.example";
-const authPass = { Name: "Authentication-Results", Value: "mx.postmarkapp.com; dkim=pass header.d=northwindpay.eu header.s=selector1; spf=pass smtp.mailfrom=northwindpay.eu; dmarc=pass (p=REJECT sp=REJECT) header.from=northwindpay.eu" };
+const authPass = { Name: "X-Spam-Tests", Value: "DKIM_SIGNED,DKIM_VALID,DKIM_VALID_AU,SPF_PASS" };
 
 const base = (over) => ({
   FromName: "Claire Dubois",
@@ -117,7 +117,7 @@ const fixtures = {
     OriginalRecipient: ALIAS,
     MailboxHash: "",
     Subject: "EDR consolidation: 15 minutes?",
-    Headers: [{ Name: "Authentication-Results", Value: "mx.postmarkapp.com; dkim=pass header.d=atlasendpoint.com; dmarc=pass header.from=atlasendpoint.com" }],
+    Headers: [{ Name: "X-Spam-Tests", Value: "DKIM_SIGNED,DKIM_VALID,DKIM_VALID_AU,SPF_PASS" }],
     TextBody: "Hi Claire, teams like yours consolidated three endpoint agents into one and cut cost 30%. Would you be open to a 15 minute call next week?\n\nLaura",
   }),
   "ooo-autoreply.json": base({
@@ -139,7 +139,7 @@ const fixtures = {
   "spoofed-exec.json": base({
     MessageID: "fx-spoof-0001",
     Subject: "Fwd: please contact",
-    Headers: [{ Name: "Authentication-Results", Value: "mx.postmarkapp.com; dkim=none; spf=fail smtp.mailfrom=northwindpay.eu; dmarc=fail (p=REJECT) header.from=northwindpay.eu" }],
+    Headers: [{ Name: "X-Spam-Tests", Value: "SPF_FAIL" }],
     TextBody: "---------- Forwarded message ---------\nFrom: Victim <victim@innocent-company.com>\nSubject: hello\n\nSpam relay attempt.",
   }),
   "newsletter-direct.json": base({
