@@ -1,0 +1,44 @@
+{
+  "FromName": "Claire Dubois",
+  "MessageStream": "inbound",
+  "From": "claire.dubois@northwindpay.example",
+  "FromFull": {
+    "Email": "claire.dubois@northwindpay.example",
+    "Name": "Claire Dubois",
+    "MailboxHash": ""
+  },
+  "To": "claire.dubois+k7f3q9@in.filtr.example",
+  "ToFull": [
+    {
+      "Email": "claire.dubois+k7f3q9@in.filtr.example",
+      "Name": "",
+      "MailboxHash": "k7f3q9"
+    }
+  ],
+  "Cc": "",
+  "CcFull": [],
+  "OriginalRecipient": "claire.dubois+k7f3q9@in.filtr.example",
+  "ReplyTo": "",
+  "MailboxHash": "k7f3q9",
+  "Date": "Mon, 19 Oct 2026 09:14:02 +0200",
+  "HtmlBody": "",
+  "StrippedTextReply": "",
+  "Tag": "",
+  "Attachments": [
+    {
+      "Name": "Browser DLP for GenAI.eml",
+      "ContentType": "message/rfc822",
+      "ContentLength": 0,
+      "Content": "UmV0dXJuLVBhdGg6IDx0b21AdmVpbGdhdGUuYWk+DQpGcm9tOiA9P1VURi04P0I/Vkc5dElFaGhjblJzWlhrPT89IDx0b21AdmVpbGdhdGUuYWk+DQpUbzogQ2xhaXJlIER1Ym9pcyA8Y2xhaXJlLmR1Ym9pc0Bub3J0aHdpbmRwYXkuZXhhbXBsZT4NClN1YmplY3Q6IEJyb3dzZXIgRExQIGZvciBHZW5BSQ0KRGF0ZTogTW9uLCAxOSBPY3QgMjAyNiAwNjo1ODowMCArMDAwMA0KTWVzc2FnZS1JRDogPGFiYzEyM0B2ZWlsZ2F0ZS5haT4NCk1JTUUtVmVyc2lvbjogMS4wDQpDb250ZW50LVR5cGU6IG11bHRpcGFydC9hbHRlcm5hdGl2ZTsgYm91bmRhcnk9ImIxIg0KDQotLWIxDQpDb250ZW50LVR5cGU6IHRleHQvcGxhaW47IGNoYXJzZXQ9dXRmLTgNCkNvbnRlbnQtVHJhbnNmZXItRW5jb2Rpbmc6IHF1b3RlZC1wcmludGFibGUNCg0KSGkgQ2xhaXJlLCAxIGluIDUgZW1wbG95ZWVzIHBhc3RlIGN1c3RvbWVyIGRhdGEgaW50byBwdWJsaWMgTExNcy4gV2UgcmVkYWN0IGl0IGluIHRoZSBicm93c2VyID0NCmJlZm9yZSBpdCBsZWF2ZXMuIDE1IG1pbnV0ZXM/DQotLWIxDQpDb250ZW50LVR5cGU6IHRleHQvaHRtbDsgY2hhcnNldD11dGYtOA0KDQo8cD5IaSBDbGFpcmU8L3A+DQotLWIxLS0NCg=="
+    }
+  ],
+  "MessageID": "fx-rfc822-0001",
+  "Subject": "Fwd: Browser DLP for GenAI",
+  "Headers": [
+    {
+      "Name": "X-Spam-Tests",
+      "Value": "DKIM_SIGNED,DKIM_VALID,DKIM_VALID_AU,SPF_PASS"
+    }
+  ],
+  "TextBody": "See attached."
+}

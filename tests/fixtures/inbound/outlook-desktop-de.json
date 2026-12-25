@@ -1,0 +1,37 @@
+{
+  "FromName": "Claire Dubois",
+  "MessageStream": "inbound",
+  "From": "claire.dubois@northwindpay.example",
+  "FromFull": {
+    "Email": "claire.dubois@northwindpay.example",
+    "Name": "Claire Dubois",
+    "MailboxHash": ""
+  },
+  "To": "claire.dubois+k7f3q9@in.filtr.example",
+  "ToFull": [
+    {
+      "Email": "claire.dubois+k7f3q9@in.filtr.example",
+      "Name": "",
+      "MailboxHash": "k7f3q9"
+    }
+  ],
+  "Cc": "",
+  "CcFull": [],
+  "OriginalRecipient": "claire.dubois+k7f3q9@in.filtr.example",
+  "ReplyTo": "",
+  "MailboxHash": "k7f3q9",
+  "Date": "Mon, 19 Oct 2026 09:14:02 +0200",
+  "HtmlBody": "",
+  "StrippedTextReply": "",
+  "Tag": "",
+  "Attachments": [],
+  "MessageID": "fx-outlook-de-0001",
+  "Subject": "WG: SIEM-Kosten halbieren",
+  "Headers": [
+    {
+      "Name": "X-Spam-Tests",
+      "Value": "DKIM_SIGNED,DKIM_VALID,DKIM_VALID_AU,SPF_PASS"
+    }
+  ],
+  "TextBody": "FYI\n\n-----Ursprüngliche Nachricht-----\nVon: Katrin Weber [mailto:k.weber@logwerk.de]\nGesendet: Montag, 19. Oktober 2026 07:55\nAn: Dubois, Claire <claire.dubois@northwindpay.example>\nBetreff: SIEM-Kosten halbieren\n\nHallo Frau Dubois,\n\nwir senken SIEM-Kosten um 40 %. Hätten Sie 15 Minuten?\n\nKatrin Weber"
+}

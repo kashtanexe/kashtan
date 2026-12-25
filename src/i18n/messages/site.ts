@@ -1,0 +1,141 @@
+import type { Locale } from "@/types/domain";
+
+export const PRO_PRICE_EUR = 49;
+
+const en = {
+  nav: { vendors: "For vendors", pricing: "Pricing", it: "For IT", login: "Sign in", start: "Start for free", demo: "Try the demo", privacy: "Privacy", terms: "Terms", dpa: "Data agreement", legal: "Legal notice" },
+  home: {
+    title: "See only the vendors that fit your needs",
+    intro: "FILTR asks every vendor who emails you a few questions, compares the answers with your criteria, and shows you the ones worth a meeting. The others get a polite no.",
+    seeVendor: "See the vendor's side",
+    how: "How it works",
+    steps: [
+      { title: "Say what you need", body: "Upload the requirements document you already have, write one sentence, or start from a ready-made list. Then sort each line: must have, nice to have, ignore." },
+      { title: "Vendors answer first", body: "Forward a sales email or share your link. FILTR sends the vendor questions built from your criteria. They take about 2 minutes." },
+      { title: "You decide in one tap", body: "You see how well each offer matches, with the vendor's own words as proof. Accept sends your calendar. Decline sends a polite no." },
+    ],
+    points: "What you can count on",
+    pointList: [
+      { title: "You always know why", body: "Each criterion is marked met, partly met, not met or not proven. The percentage is calculated from those lines, not guessed." },
+      { title: "Nothing disappears", body: "Every offer kept away from you is listed with the reason. You can bring it back." },
+      { title: "Your criteria stay private", body: "Vendors get questions. They never see which points are must haves, nor your budget." },
+      { title: "No access to your mailbox needed", body: "Start with a forwarding address and a link. If your IT team agrees, connect Outlook or Gmail and FILTR also finds the vendor emails you forgot to answer." },
+      { title: "Hard to trick", body: "Vendors cannot give orders to the AI: hidden instructions are detected and the offer is filtered. Nobody can pretend to be you to use your address." },
+      { title: "A summary every Friday", body: "What arrived, what was filtered and why, and what still needs your decision." },
+    ],
+    faq: "Questions",
+    faqs: [
+      { q: "Is the AI deciding for me?", a: "No. It checks each criterion and shows the proof. You accept or decline. An automatic acceptance exists for perfect matches, and it is off by default." },
+      { q: "What happens to my requirements document?", a: "It is read once to propose criteria, then it is gone. Only the criteria you save are kept." },
+      { q: "Are the vendors' answers verified?", a: "FILTR checks that each answer covers your criterion and quotes it. It does not audit the vendor. Answers are shown as the vendor's own statements." },
+      { q: "Will vendors think I am writing to them?", a: "No. Emails come from FILTR, on your behalf, and say so. FILTR never writes in your name." },
+      { q: "Can vendors pay to reach me?", a: "Only if you switch it on. A vendor can then pay for a guaranteed reading within 7 days, never for a meeting. The money never goes to you." },
+    ],
+    end: "Set it up in a few minutes",
+    endBody: "Free for one person. No card needed.",
+    example: { company: "Tessellate Risk", contact: "Maya Fontaine, example", price: "€72,000 per year", offer: "We build your DORA register of information from your contracts: 4 days instead of 6 weeks.", match: "match", must: "Must have: 4 of 4 met", nice: "Nice to have: 3 of 4 met", accept: "Accept and send my calendar", decline: "Decline", caption: "Example with an invented vendor." },
+  },
+  pricing: {
+    title: "Pricing",
+    intro: "Free for one person. Pro adds your team and your mailbox.",
+    free: { name: "Free", price: "€0", unit: "", body: "For one person.", features: ["Criteria from your document, a sentence or a list", "Forwarding address and public link", "Every offer checked against your criteria", "Friday summary"], cta: "Start for free" },
+    pro: { name: "Pro", price: `€${PRO_PRICE_EUR}`, unit: "per person per month, excluding VAT", body: "For teams that receive the same vendors.", features: ["Everything in Free", "Outlook or Gmail connection", "Search for forgotten vendor emails from the last 90 days", "Team invitations", "Shared list: who met which vendor, and the outcome"], cta: "Start with Pro" },
+    note: "Cancel at any time. You keep Pro until the end of the month you paid for.",
+  },
+  vendors: {
+    title: "You received questions from FILTR?",
+    intro: "The person you wrote to uses FILTR to read vendor offers. Answer the questions and your offer is compared with what they need now.",
+    points: [
+      { title: "About 2 minutes", body: "A few questions built from their needs, your yearly price and one proof." },
+      { title: "Judged on your answers", body: "Each point is checked separately. Precise answers and figures help. A plain no is better than a vague yes." },
+      { title: "A clear answer", body: "If it is a yes, you receive a meeting link. If it is a no, you know it and can move on." },
+      { title: "You can say stop", body: "Reply STOP to any email and FILTR never writes to you again." },
+    ],
+    paid: "Some people offer a guaranteed reading within 7 days for a small fee. It is always optional, it never buys a meeting, and it is refunded automatically if the deadline is missed. The money goes to FILTR or to a charity, never to the person you write to.",
+    example: "See an example page",
+  },
+  login: {
+    title: "Sign in or create an account",
+    intro: "Enter your work email. We send you a link, so there is no password.",
+    email: "Work email",
+    submit: "Send me the link",
+    sentTitle: "Check your inbox",
+    sentBody: (email: string) => `We sent a sign-in link to ${email}. It works once.`,
+    demoTitle: "Demo",
+    demoBody: "You enter as Claire Dubois, head of security in an invented company. All the vendors are invented too.",
+    demoSubmit: "Open the demo",
+    errors: { email: "Enter a valid email address.", link: "This link has expired or was already used. Ask for a new one.", failed: "The link could not be sent. Wait a minute and try again.", rate_limited: "Too many attempts. Try again in an hour." } as Record<string, string>,
+    agree: "By continuing you accept the",
+    and: "and the",
+  },
+};
+
+const fr: typeof en = {
+  nav: { vendors: "Fournisseurs", pricing: "Tarifs", it: "Pour l'IT", login: "Se connecter", start: "Commencer gratuitement", demo: "Essayer la démo", privacy: "Confidentialité", terms: "Conditions", dpa: "Accord de traitement", legal: "Mentions légales" },
+  home: {
+    title: "Ne voyez que les fournisseurs qui répondent à vos besoins",
+    intro: "FILTR pose quelques questions à chaque fournisseur qui vous écrit, compare les réponses à vos critères et vous montre ceux qui méritent un rendez-vous. Les autres reçoivent un refus poli.",
+    seeVendor: "Voir côté fournisseur",
+    how: "Comment ça marche",
+    steps: [
+      { title: "Dites ce qu'il vous faut", body: "Déposez le cahier des charges que vous avez déjà, écrivez une phrase ou partez d'une liste prête. Triez ensuite chaque ligne : indispensable, souhaité, ignoré." },
+      { title: "Le fournisseur répond d'abord", body: "Transférez un email commercial ou partagez votre lien. FILTR envoie au fournisseur des questions tirées de vos critères. Il y répond en 2 minutes environ." },
+      { title: "Vous décidez d'un geste", body: "Vous voyez si l'offre correspond, avec les mots du fournisseur comme preuve. Accepter envoie votre agenda. Refuser envoie un non poli." },
+    ],
+    points: "Ce sur quoi vous pouvez compter",
+    pointList: [
+      { title: "Vous savez toujours pourquoi", body: "Chaque critère est rempli, en partie rempli, non rempli ou non prouvé. Le pourcentage est calculé à partir de ces lignes, pas deviné." },
+      { title: "Rien ne disparaît", body: "Chaque offre écartée est listée avec la raison. Vous pouvez la reprendre." },
+      { title: "Vos critères restent privés", body: "Les fournisseurs reçoivent des questions. Ils ne voient jamais quels points sont indispensables, ni votre budget." },
+      { title: "Pas besoin d'accès à votre messagerie", body: "Commencez avec une adresse de transfert et un lien. Si votre équipe IT est d'accord, connectez Outlook ou Gmail : FILTR retrouve aussi les emails de fournisseurs restés sans réponse." },
+      { title: "Difficile à tromper", body: "Un fournisseur ne peut pas donner d'ordres à l'IA : les instructions cachées sont détectées et l'offre est écartée. Personne ne peut se faire passer pour vous." },
+      { title: "Un résumé chaque vendredi", body: "Ce qui est arrivé, ce qui a été écarté et pourquoi, et ce qui attend votre décision." },
+    ],
+    faq: "Questions",
+    faqs: [
+      { q: "L'IA décide-t-elle à ma place ?", a: "Non. Elle vérifie chaque critère et montre la preuve. C'est vous qui acceptez ou refusez. L'acceptation automatique des offres parfaites existe, elle est désactivée par défaut." },
+      { q: "Que devient mon cahier des charges ?", a: "Il est lu une fois pour proposer des critères, puis il n'est pas conservé. Seuls les critères que vous enregistrez sont gardés." },
+      { q: "Les réponses des fournisseurs sont-elles vérifiées ?", a: "FILTR vérifie que chaque réponse couvre votre critère et la cite. Il n'audite pas le fournisseur. Les réponses sont présentées comme ses propres déclarations." },
+      { q: "Les fournisseurs croiront-ils que c'est moi qui écris ?", a: "Non. Les emails viennent de FILTR, pour vous, et le disent. FILTR n'écrit jamais en votre nom." },
+      { q: "Un fournisseur peut-il payer pour me joindre ?", a: "Seulement si vous l'activez. Il peut alors payer une lecture garantie sous 7 jours, jamais un rendez-vous. L'argent ne vous est jamais versé." },
+    ],
+    end: "Prêt en quelques minutes",
+    endBody: "Gratuit pour une personne. Sans carte bancaire.",
+    example: { company: "Tessellate Risk", contact: "Maya Fontaine, exemple", price: "72 000 € par an", offer: "Nous construisons votre registre d'information DORA à partir de vos contrats : 4 jours au lieu de 6 semaines.", match: "accord", must: "Indispensables : 4 sur 4", nice: "Souhaités : 3 sur 4", accept: "Accepter et envoyer mon agenda", decline: "Refuser", caption: "Exemple avec un fournisseur inventé." },
+  },
+  pricing: {
+    title: "Tarifs",
+    intro: "Gratuit pour une personne. Pro ajoute votre équipe et votre messagerie.",
+    free: { name: "Gratuit", price: "0 €", unit: "", body: "Pour une personne.", features: ["Critères tirés de votre document, d'une phrase ou d'une liste", "Adresse de transfert et lien public", "Chaque offre comparée à vos critères", "Résumé du vendredi"], cta: "Commencer gratuitement" },
+    pro: { name: "Pro", price: `${PRO_PRICE_EUR} €`, unit: "par personne et par mois, hors taxes", body: "Pour les équipes qui reçoivent les mêmes fournisseurs.", features: ["Tout ce qui est dans Gratuit", "Connexion Outlook ou Gmail", "Recherche des emails de fournisseurs oubliés sur 90 jours", "Invitations de l'équipe", "Liste commune : qui a vu quel fournisseur, et le résultat"], cta: "Commencer avec Pro" },
+    note: "Résiliable à tout moment. Vous gardez Pro jusqu'à la fin du mois payé.",
+  },
+  vendors: {
+    title: "Vous avez reçu des questions de FILTR ?",
+    intro: "La personne à qui vous avez écrit utilise FILTR pour lire les offres des fournisseurs. Répondez aux questions et votre offre sera comparée à ses besoins actuels.",
+    points: [
+      { title: "Environ 2 minutes", body: "Quelques questions tirées de ses besoins, votre prix annuel et une preuve." },
+      { title: "Jugé sur vos réponses", body: "Chaque point est vérifié séparément. Les réponses précises et chiffrées aident. Un non clair vaut mieux qu'un oui vague." },
+      { title: "Une réponse claire", body: "Si c'est oui, vous recevez un lien de rendez-vous. Si c'est non, vous le savez et vous pouvez passer à autre chose." },
+      { title: "Vous pouvez dire stop", body: "Répondez STOP à n'importe quel email et FILTR ne vous écrira plus jamais." },
+    ],
+    paid: "Certaines personnes proposent une lecture garantie sous 7 jours contre une petite somme. C'est toujours facultatif, cela n'achète jamais un rendez-vous, et c'est remboursé automatiquement si le délai est dépassé. L'argent va à FILTR ou à une association, jamais à la personne à qui vous écrivez.",
+    example: "Voir une page d'exemple",
+  },
+  login: {
+    title: "Se connecter ou créer un compte",
+    intro: "Indiquez votre email professionnel. Nous vous envoyons un lien, sans mot de passe.",
+    email: "Email professionnel",
+    submit: "M'envoyer le lien",
+    sentTitle: "Consultez votre messagerie",
+    sentBody: (email) => `Nous avons envoyé un lien de connexion à ${email}. Il fonctionne une seule fois.`,
+    demoTitle: "Démo",
+    demoBody: "Vous entrez en tant que Claire Dubois, responsable sécurité d'une entreprise inventée. Les fournisseurs sont inventés aussi.",
+    demoSubmit: "Ouvrir la démo",
+    errors: { email: "Indiquez une adresse email valide.", link: "Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.", failed: "Le lien n'a pas pu être envoyé. Attendez une minute et réessayez.", rate_limited: "Trop d'essais. Réessayez dans une heure." },
+    agree: "En continuant, vous acceptez les",
+    and: "et la",
+  },
+};
+
+export const siteMessages: Record<Locale, typeof en> = { en, fr };

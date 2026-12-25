@@ -1,0 +1,37 @@
+{
+  "FromName": "Claire Dubois",
+  "MessageStream": "inbound",
+  "From": "claire.dubois@northwindpay.example",
+  "FromFull": {
+    "Email": "claire.dubois@northwindpay.example",
+    "Name": "Claire Dubois",
+    "MailboxHash": ""
+  },
+  "To": "claire.dubois+k7f3q9@in.filtr.example",
+  "ToFull": [
+    {
+      "Email": "claire.dubois+k7f3q9@in.filtr.example",
+      "Name": "",
+      "MailboxHash": "k7f3q9"
+    }
+  ],
+  "Cc": "",
+  "CcFull": [],
+  "OriginalRecipient": "claire.dubois+k7f3q9@in.filtr.example",
+  "ReplyTo": "",
+  "MailboxHash": "k7f3q9",
+  "Date": "Mon, 19 Oct 2026 09:14:02 +0200",
+  "HtmlBody": "",
+  "StrippedTextReply": "",
+  "Tag": "",
+  "Attachments": [],
+  "MessageID": "fx-outlook-es-0001",
+  "Subject": "RV: Gobernanza de IA generativa",
+  "Headers": [
+    {
+      "Name": "X-Spam-Tests",
+      "Value": "DKIM_SIGNED,DKIM_VALID,DKIM_VALID_AU,SPF_PASS"
+    }
+  ],
+  "TextBody": "\n\n________________________________\nDe: Lucía Fernández <lucia.fernandez@guardia-ia.es>\nEnviado: lunes, 19 de octubre de 2026 9:02\nPara: Claire Dubois <claire.dubois@northwindpay.example>\nAsunto: Gobernanza de IA generativa\n\nHola Claire,\n\n¿Tienes 15 minutos para hablar de fugas de datos en ChatGPT?\n\nLucía"
+}

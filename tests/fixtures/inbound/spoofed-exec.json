@@ -1,0 +1,37 @@
+{
+  "FromName": "Claire Dubois",
+  "MessageStream": "inbound",
+  "From": "claire.dubois@northwindpay.example",
+  "FromFull": {
+    "Email": "claire.dubois@northwindpay.example",
+    "Name": "Claire Dubois",
+    "MailboxHash": ""
+  },
+  "To": "claire.dubois+k7f3q9@in.filtr.example",
+  "ToFull": [
+    {
+      "Email": "claire.dubois+k7f3q9@in.filtr.example",
+      "Name": "",
+      "MailboxHash": "k7f3q9"
+    }
+  ],
+  "Cc": "",
+  "CcFull": [],
+  "OriginalRecipient": "claire.dubois+k7f3q9@in.filtr.example",
+  "ReplyTo": "",
+  "MailboxHash": "k7f3q9",
+  "Date": "Mon, 19 Oct 2026 09:14:02 +0200",
+  "HtmlBody": "",
+  "StrippedTextReply": "",
+  "Tag": "",
+  "Attachments": [],
+  "MessageID": "fx-spoof-0001",
+  "Subject": "Fwd: please contact",
+  "Headers": [
+    {
+      "Name": "X-Spam-Tests",
+      "Value": "SPF_FAIL"
+    }
+  ],
+  "TextBody": "---------- Forwarded message ---------\nFrom: Victim <victim@innocent-company.com>\nSubject: hello\n\nSpam relay attempt."
+}
