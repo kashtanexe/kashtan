@@ -71,7 +71,7 @@ export function isDemoMode(): boolean {
 export function models() {
   const e = getEnv();
   return {
-    scoring: e.ANTHROPIC_MODEL ?? "claude-sonnet-5-5",
+    scoring: e.ANTHROPIC_MODEL ?? "claude-opus-5-6",
     triage: e.ANTHROPIC_TRIAGE_MODEL ?? "claude-haiku-5-5",
   };
 }

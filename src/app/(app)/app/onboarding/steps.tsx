@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 const STEPS = [
   { href: "/app/onboarding/profile", label: "Profile" },
-  { href: "/app/onboarding/priorities", label: "Q priorities" },
+  { href: "/app/onboarding/priorities", label: "Criteria" },
   { href: "/app/onboarding/intake", label: "Alias & bio link" },
 ];
 

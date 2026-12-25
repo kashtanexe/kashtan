@@ -1,34 +1,35 @@
-import { PrioritiesEditor } from "@/components/priorities-editor";
-import { Card, CardContent } from "@/components/ui/card";
+import Link from "next/link";
+import { CriteriaBuilder } from "@/components/criteria-builder";
+import { criteriaMessages } from "@/i18n/messages/criteria";
+import { getLocale } from "@/i18n/server";
 import { getCurrentExec } from "@/server/auth";
 import { getRepo } from "@/server/repo";
 import { Notice, PageHeader } from "../../page-header";
 import { OnboardingSteps } from "../steps";
 
-export const metadata = { title: "Priorities" };
+export const metadata = { title: "Criteria" };
+/** Reading a long requirements document takes a while. */
+export const maxDuration = 120;
 
-export default async function PrioritiesStep({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
+export default async function CriteriaStep({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const sp = await searchParams;
-  const exec = await getCurrentExec();
-  const priorities = await getRepo().getCurrentPriorities(exec.id);
+  const [exec, locale] = await Promise.all([getCurrentExec(), getLocale()]);
+  const m = criteriaMessages[locale];
+  const current = await getRepo().getCurrentPriorities(exec.id);
   return (
     <div>
-      <PageHeader title="Your quarterly brief" description="Private. This is what the AI scores every pitch against. It's versioned, so you can see which version scored what." />
-      <OnboardingSteps active={1} done={[Boolean(exec.title), Boolean(priorities), Boolean(exec.onboardedAt)]} />
+      <PageHeader title={m.title} />
+      <OnboardingSteps active={1} done={[Boolean(exec.title), Boolean(current?.criteria.length), Boolean(exec.onboardedAt)]} />
       {sp.saved ? (
         <Notice>
-          Saved as v{priorities?.version}.{" "}
-          <a className="font-medium underline" href="/app/onboarding/intake">
-            Next: your alias & link →
-          </a>
+          {m.saved}{" "}
+          <Link className="font-medium underline" href="/app/onboarding/intake">
+            {m.next}
+          </Link>
         </Notice>
       ) : null}
-      {sp.error ? <Notice tone="error">{sp.error}</Notice> : null}
-      <Card>
-        <CardContent className="p-6">
-          <PrioritiesEditor current={priorities} back="/app/onboarding/priorities" submitLabel="Save priorities" />
-        </CardContent>
-      </Card>
+      {sp.error ? <Notice tone="error">{m.invalid}</Notice> : null}
+      <CriteriaBuilder key={current?.version ?? 0} locale={locale} initial={current?.criteria ?? []} initialSource={current?.criteriaSource ?? "manual"} dealbreakers={current?.dealbreakers ?? []} back="/app/onboarding/priorities" />
     </div>
   );
 }

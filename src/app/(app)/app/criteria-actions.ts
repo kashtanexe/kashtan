@@ -1,0 +1,87 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import type { ExtractError } from "@/i18n/messages/criteria";
+import { getLocale } from "@/i18n/server";
+import { profileFromCriteria } from "@/lib/criteria/derive";
+import { CriteriaListSchema } from "@/lib/criteria/schema";
+import { features } from "@/lib/env";
+import { logger } from "@/lib/logger";
+import { getCurrentExec } from "@/server/auth";
+import { documentFromText, DocumentReadError, readDocument, type ClientDocument } from "@/server/criteria/document";
+import { extractFromDocument, extractFromSentence } from "@/server/criteria/extract";
+import { currentQuarter } from "@/server/criteria/quarter";
+import { getRepo } from "@/server/repo";
+import type { CriteriaSource, Criterion } from "@/types/domain";
+
+export type ExtractState =
+  | { status: "idle" }
+  | { status: "error"; error: ExtractError | "scanned_needs_ai" }
+  | { status: "ok"; criteria: Criterion[]; source: CriteriaSource; truncated: boolean };
+
+const fail = (error: ExtractError | "scanned_needs_ai"): ExtractState => ({ status: "error", error });
+
+/** Turns a sentence or a requirements document into criteria. Nothing is saved here. */
+export async function extractCriteriaAction(_prev: ExtractState, formData: FormData): Promise<ExtractState> {
+  await getCurrentExec();
+  const locale = await getLocale();
+  try {
+    if (formData.get("mode") === "sentence") {
+      const sentence = String(formData.get("sentence") ?? "").trim().slice(0, 2_000);
+      if (sentence.length < 8) return fail("short");
+      const { criteria } = await extractFromSentence(sentence, locale);
+      return criteria.length > 0 ? { status: "ok", criteria, source: "sentence", truncated: false } : fail("nothing_found");
+    }
+
+    const file = formData.get("file");
+    const pasted = String(formData.get("pasted") ?? "").trim();
+    let doc: ClientDocument;
+    if (file instanceof File && file.size > 0) doc = await readDocument(Buffer.from(await file.arrayBuffer()), file.name);
+    else if (pasted.length >= 20) doc = documentFromText(pasted);
+    else return fail("short");
+
+    if (doc.scannedPdf && !features.anthropic()) return fail("scanned_needs_ai");
+    const { criteria, via } = await extractFromDocument(doc, locale);
+    if (criteria.length === 0) return fail(doc.scannedPdf && via === "heuristic" ? "failed" : "nothing_found");
+    return { status: "ok", criteria, source: "document", truncated: doc.truncated };
+  } catch (err) {
+    if (err instanceof DocumentReadError) return fail(err.code);
+    logger.error("criteria extraction failed", { err: String(err) });
+    return fail("failed");
+  }
+}
+
+const SOURCES: CriteriaSource[] = ["manual", "template", "sentence", "document"];
+const PAGES = ["/app/settings/priorities", "/app/onboarding/priorities"];
+
+export async function saveCriteriaAction(formData: FormData) {
+  const exec = await getCurrentExec();
+  const back = PAGES.find((p) => p === formData.get("back")) ?? PAGES[0]!;
+  let raw: unknown = null;
+  try {
+    raw = JSON.parse(String(formData.get("criteria") ?? ""));
+  } catch {
+    // reported as invalid below
+  }
+  const parsed = CriteriaListSchema.safeParse(raw);
+  if (!parsed.success) redirect(`${back}?error=1`);
+
+  const repo = getRepo();
+  const previous = await repo.getCurrentPriorities(exec.id);
+  const dealbreakers = String(formData.get("dealbreakers") ?? "")
+    .split(/[\n,]/)
+    .map((w) => w.trim().slice(0, 60))
+    .filter((w) => w.length >= 2)
+    .slice(0, 30);
+  await repo.savePriorities(exec.id, {
+    ...profileFromCriteria(parsed.data),
+    quarter: currentQuarter(new Date(), exec.timezone),
+    narrative: previous?.narrative ?? "",
+    dealbreakers,
+    criteria: parsed.data,
+    criteriaSource: SOURCES.find((s) => s === formData.get("source")) ?? "manual",
+  });
+  revalidatePath("/app", "layout");
+  redirect(`${back}?saved=1`);
+}

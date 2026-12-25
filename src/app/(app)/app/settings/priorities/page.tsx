@@ -1,48 +1,47 @@
-import { PrioritiesEditor } from "@/components/priorities-editor";
+import { CriteriaBuilder } from "@/components/criteria-builder";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { criteriaMessages } from "@/i18n/messages/criteria";
+import { getLocale } from "@/i18n/server";
 import { formatDate } from "@/lib/utils";
 import { getCurrentExec } from "@/server/auth";
 import { getRepo } from "@/server/repo";
 import { Notice, PageHeader } from "../../page-header";
 import { SettingsTabs } from "../nav";
 
-export const metadata = { title: "Priorities" };
+export const metadata = { title: "Criteria" };
+/** Reading a long requirements document takes a while. */
+export const maxDuration = 120;
 
-export default async function PrioritiesSettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
+export default async function CriteriaSettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const sp = await searchParams;
-  const exec = await getCurrentExec();
+  const [exec, locale] = await Promise.all([getCurrentExec(), getLocale()]);
+  const m = criteriaMessages[locale];
   const versions = await getRepo().listPriorities(exec.id);
+  const current = versions[0] ?? null;
   return (
     <div>
-      <PageHeader title="Settings" />
+      <PageHeader title={m.title} />
       <SettingsTabs active="/app/settings/priorities" />
-      {sp.saved ? <Notice>New version saved. New pitches are scored against it; every score records the version it used.</Notice> : null}
-      {sp.error ? <Notice tone="error">{sp.error}</Notice> : null}
-      <div className="grid gap-6 lg:grid-cols-[1fr_260px]">
-        <Card>
-          <CardContent className="p-6">
-            <PrioritiesEditor current={versions[0] ?? null} back="/app/settings/priorities" />
-          </CardContent>
-        </Card>
-        <Card>
+      {sp.saved ? <Notice>{m.saved}</Notice> : null}
+      {sp.error ? <Notice tone="error">{m.invalid}</Notice> : null}
+      <CriteriaBuilder key={current?.version ?? 0} locale={locale} initial={current?.criteria ?? []} initialSource={current?.criteriaSource ?? "manual"} dealbreakers={current?.dealbreakers ?? []} back="/app/settings/priorities" />
+      {versions.length > 1 ? (
+        <Card className="mt-8">
           <CardHeader>
-            <CardTitle>Version history</CardTitle>
+            <CardTitle>{m.history}</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
-            {versions.map((v, i) => (
-              <div key={v.id} className="text-sm">
-                <div className="flex items-center gap-2">
-                  <span className="font-medium">v{v.version}</span>
-                  <span className="text-slate-500">{v.quarter}</span>
-                  {i === 0 ? <Badge variant="success">current</Badge> : null}
-                </div>
-                <div className="text-xs text-slate-400">{formatDate(v.createdAt, exec.timezone)} · {v.priorities.length} priorities</div>
+          <CardContent className="space-y-2 text-sm">
+            {versions.slice(0, 10).map((v, i) => (
+              <div key={v.id} className="flex flex-wrap items-center gap-2">
+                <span>{formatDate(v.createdAt, exec.timezone)}</span>
+                <span className="text-slate-500">{m.versionLine(v.criteria.length || v.priorities.length, m.sources[v.criteriaSource])}</span>
+                {i === 0 ? <Badge variant="success">{m.current}</Badge> : null}
               </div>
             ))}
           </CardContent>
         </Card>
-      </div>
+      ) : null}
     </div>
   );
 }

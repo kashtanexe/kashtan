@@ -36,7 +36,7 @@ export interface DemoData {
   emailEvents: { type: string; email: string; providerMessageId?: string; payload: unknown; createdAt: string }[];
 }
 
-export const DEMO_SEED_VERSION = 3;
+export const DEMO_SEED_VERSION = 4;
 export const DEMO_ORG_ID = "org_northwind";
 export const DEMO_EXEC_ID = "exec_claire";
 export const DEMO_SLUG = "claire-dubois";
@@ -59,6 +59,7 @@ export function createSeed(now: Date = new Date()): DemoData {
     companyName: "Northwind Pay",
     companySize: "~2,100 employees · EU payments & card issuing",
     timezone: "Europe/Amsterdam",
+    locale: "en",
     threshold: 85,
     autoUnlock: false,
     autoUnlockDailyCap: 2,
@@ -137,6 +138,8 @@ export function createSeed(now: Date = new Date()): DemoData {
     budgetMaxEur: 120_000,
     requiredCompliance: ["ISO 27001"],
     dealbreakers: ["blockchain"],
+    criteria: [],
+    criteriaSource: "manual",
     createdAt: ago(24 * 100),
   };
   const priorities: ExecPriorities = {
@@ -157,6 +160,8 @@ export function createSeed(now: Date = new Date()): DemoData {
     budgetMaxEur: 150_000,
     requiredCompliance: ["ISO 27001", "GDPR DPA"],
     dealbreakers: ["blockchain", "crypto", "staff augmentation", "lead generation", "offshore SOC"],
+    criteria: [],
+    criteriaSource: "manual",
     createdAt: ago(24 * 20),
   };
 

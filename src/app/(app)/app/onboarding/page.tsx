@@ -13,7 +13,7 @@ export default async function OnboardingPage() {
   const priorities = await getRepo().getCurrentPriorities(exec.id);
   const items = [
     { done: Boolean(exec.title && exec.companyName), label: "Tell us who you are", detail: "Name, title, company size, timezone", href: "/app/onboarding/profile" },
-    { done: Boolean(priorities), label: "Write your quarterly priorities", detail: "What you'd actually take a meeting about this quarter, budget and dealbreakers", href: "/app/onboarding/priorities" },
+    { done: Boolean(priorities), label: "Choose your criteria", detail: "Upload a requirements document, write one sentence, or start from a ready-made list", href: "/app/onboarding/priorities" },
     { done: Boolean(exec.onboardedAt), label: "Get your alias and Pitch Me link", detail: "Put the link in your signature; forward what slips through", href: "/app/onboarding/intake" },
   ];
   return (

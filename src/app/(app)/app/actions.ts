@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
 import { digestFrom } from "@/lib/email/headers";
 import { sendEmail } from "@/lib/email/provider";
 import { isDemoMode } from "@/lib/env";
@@ -14,7 +13,7 @@ import { buildSamplePayload, SAMPLE_KEYS, type SampleKey } from "@/server/intake
 import { enforceSla } from "@/server/payments/sla";
 import { acceptPitch, passPitch, promotePitch } from "@/server/pitches/decide";
 import { getRepo } from "@/server/repo";
-import { COMPLIANCE_OPTIONS, PASS_REASONS, type PassReason } from "@/types/domain";
+import { PASS_REASONS, type PassReason } from "@/types/domain";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const lines = (s: string) =>
@@ -82,37 +81,6 @@ export async function saveFastTrackAction(formData: FormData) {
   });
   revalidatePath("/app", "layout");
   redirect("/app/settings/fast-track?saved=1");
-}
-
-const PrioritiesSchema = z.object({
-  quarter: z.string().min(2).max(40),
-  priorities: z.array(z.string().min(3).max(300)).min(1).max(8),
-  narrative: z.string().max(2000),
-  budgetMinEur: z.number().int().min(0),
-  budgetMaxEur: z.number().int().min(0),
-  requiredCompliance: z.array(z.enum(COMPLIANCE_OPTIONS)),
-  dealbreakers: z.array(z.string().min(2).max(60)).max(30),
-});
-
-export async function savePrioritiesAction(formData: FormData) {
-  const exec = await getCurrentExec();
-  const parsed = PrioritiesSchema.safeParse({
-    quarter: str(formData, "quarter"),
-    priorities: formData
-      .getAll("priority")
-      .map((v) => String(v).trim())
-      .filter(Boolean),
-    narrative: str(formData, "narrative"),
-    budgetMinEur: Number(str(formData, "budgetMinEur")) || 0,
-    budgetMaxEur: Number(str(formData, "budgetMaxEur")) || 0,
-    requiredCompliance: formData.getAll("requiredCompliance").map(String),
-    dealbreakers: lines(str(formData, "dealbreakers")),
-  });
-  const back = str(formData, "back") || "/app/settings/priorities";
-  if (!parsed.success) redirect(`${back}?error=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Invalid input")}`);
-  await getRepo().savePriorities(exec.id, parsed.data);
-  revalidatePath("/app", "layout");
-  redirect(`${back}?saved=1`);
 }
 
 export async function saveProfileAction(formData: FormData) {

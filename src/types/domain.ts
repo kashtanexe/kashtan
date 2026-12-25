@@ -1,5 +1,8 @@
 // Core domain types. Field names mirror the Supabase columns (camelCase <-> snake_case).
 
+export const LOCALES = ["en", "fr"] as const;
+export type Locale = (typeof LOCALES)[number];
+
 export type Plan = "free" | "pro" | "enterprise";
 
 export interface Organization {
@@ -21,6 +24,8 @@ export interface ExecProfile {
   companyName: string;
   companySize: string;
   timezone: string;
+  /** Language of the app and of the emails this exec receives. */
+  locale: Locale;
   bio: string;
   threshold: number;
   autoUnlock: boolean;
@@ -50,6 +55,33 @@ export const COMPLIANCE_OPTIONS = [
 ] as const;
 export type Compliance = (typeof COMPLIANCE_OPTIONS)[number];
 
+export const CRITERION_CATEGORIES = ["need", "technical", "security", "budget", "timing"] as const;
+export type CriterionCategory = (typeof CRITERION_CATEGORIES)[number];
+
+export const CRITERION_LEVELS = ["must", "nice", "ignore"] as const;
+export type CriterionLevel = (typeof CRITERION_LEVELS)[number];
+
+export const CRITERION_ANSWER_TYPES = ["yes_no", "text", "amount"] as const;
+export type CriterionAnswerType = (typeof CRITERION_ANSWER_TYPES)[number];
+
+/** One thing the client wants from a vendor. The client only ever picks its level. */
+export interface Criterion {
+  id: string;
+  category: CriterionCategory;
+  text: string;
+  level: CriterionLevel;
+  /** What the vendor is asked. */
+  question: string;
+  answerType: CriterionAnswerType;
+  /** Yearly ceiling, for budget criteria that state one. */
+  maxEur: number | null;
+  /** Verbatim sentence of the client's document this comes from, when there is one. */
+  sourceQuote: string | null;
+  sourcePage: number | null;
+}
+
+export type CriteriaSource = "manual" | "template" | "sentence" | "document";
+
 export interface ExecPriorities {
   id: string;
   execId: string;
@@ -61,6 +93,9 @@ export interface ExecPriorities {
   budgetMaxEur: number;
   requiredCompliance: string[];
   dealbreakers: string[];
+  /** Empty on versions saved before criteria existed. */
+  criteria: Criterion[];
+  criteriaSource: CriteriaSource;
   createdAt: string;
 }
 

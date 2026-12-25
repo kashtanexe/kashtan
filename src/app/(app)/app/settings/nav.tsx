@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 const tabs = [
   { href: "/app/settings", label: "General" },
-  { href: "/app/settings/priorities", label: "Priorities" },
+  { href: "/app/settings/priorities", label: "Criteria" },
   { href: "/app/settings/fast-track", label: "Fast-Track" },
   { href: "/app/settings/billing", label: "Billing" },
 ];

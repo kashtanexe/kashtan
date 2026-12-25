@@ -1,4 +1,6 @@
+import { randomInt } from "node:crypto";
 import { redirect } from "next/navigation";
+import { getLocale } from "@/i18n/server";
 import { features } from "@/lib/env";
 import { slugify } from "@/lib/utils";
 import { getSupabaseServer } from "@/lib/supabase/server";
@@ -35,7 +37,7 @@ export async function getCurrentExec(): Promise<ExecProfile> {
   const org = await repo.createOrganization({ name: domain, domain, plan: "free" });
   const local = email.split("@")[0] ?? "exec";
   let slug = slugify(local) || "exec";
-  if (await repo.getExecBySlug(slug)) slug = `${slug}-${Math.random().toString(36).slice(2, 6)}`;
+  if (await repo.getExecBySlug(slug)) slug = `${slug}-${randomLetters(4)}`;
   return repo.createExec({
     orgId: org.id,
     userId: user.id,
@@ -46,19 +48,26 @@ export async function getCurrentExec(): Promise<ExecProfile> {
     companyName: "",
     companySize: "",
     timezone: "Europe/Paris",
+    locale: await getLocale(),
     bio: "",
     threshold: 85,
     autoUnlock: false,
     autoUnlockDailyCap: 2,
     calendarUrl: "",
-    fastTrackEnabled: true,
+    fastTrackEnabled: false,
     fastTrackPriceCents: 3000,
     currency: "EUR",
     charityEnabled: false,
     charityName: "",
     aliasLocalPart: slug.replace(/-/g, "."),
-    aliasSecret: Math.random().toString(36).slice(2, 8),
+    aliasSecret: randomLetters(8),
     verifiedAddresses: [email],
     onboardedAt: null,
   });
+}
+
+/** The alias secret decides who may forward mail in, so it must not be guessable. */
+function randomLetters(length: number): string {
+  const alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
+  return Array.from({ length }, () => alphabet[randomInt(alphabet.length)]).join("");
 }
