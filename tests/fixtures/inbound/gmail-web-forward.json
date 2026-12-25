@@ -7,17 +7,17 @@
     "Name": "Claire Dubois",
     "MailboxHash": ""
   },
-  "To": "claire.dubois+k7f3q9@in.filtr.ai",
+  "To": "claire.dubois+k7f3q9@in.filtr.example",
   "ToFull": [
     {
-      "Email": "claire.dubois+k7f3q9@in.filtr.ai",
+      "Email": "claire.dubois+k7f3q9@in.filtr.example",
       "Name": "",
       "MailboxHash": "k7f3q9"
     }
   ],
   "Cc": "",
   "CcFull": [],
-  "OriginalRecipient": "claire.dubois+k7f3q9@in.filtr.ai",
+  "OriginalRecipient": "claire.dubois+k7f3q9@in.filtr.example",
   "ReplyTo": "",
   "MailboxHash": "k7f3q9",
   "Date": "Mon, 19 Oct 2026 09:14:02 +0200",

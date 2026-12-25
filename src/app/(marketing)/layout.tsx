@@ -1,47 +1,58 @@
 import Link from "next/link";
+import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
-import { DemoBadge } from "@/components/demo-badge";
 import { buttonVariants } from "@/components/ui/button";
+import { setLocaleAction } from "@/i18n/actions";
+import { siteMessages } from "@/i18n/messages/site";
+import { getLocale } from "@/i18n/server";
+import { company } from "@/lib/company";
+import { isDemoMode } from "@/lib/env";
 
-export default function MarketingLayout({ children }: { children: React.ReactNode }) {
+export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
+  const m = siteMessages[locale].nav;
+  const demo = isDemoMode();
+  const link = "inline-flex min-h-11 items-center rounded-lg px-2 text-slate-600 hover:text-slate-900 sm:px-3";
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/85 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <Logo />
-            <DemoBadge className="hidden sm:inline-flex" />
-          </div>
+      <header className="border-b border-slate-100">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-2 px-4 sm:px-6">
+          <Logo />
           <nav className="flex items-center gap-1 text-sm">
-            <Link href="/for-vendors" className="hidden rounded-lg px-3 py-2 text-slate-600 hover:text-slate-900 sm:block">
-              For vendors
+            <Link href="/pricing" className={`${link} hidden sm:inline-flex`}>
+              {m.pricing}
             </Link>
-            <Link href="/pricing" className="hidden rounded-lg px-3 py-2 text-slate-600 hover:text-slate-900 sm:block">
-              Pricing
+            <Link href="/it" className={`${link} hidden sm:inline-flex`}>
+              {m.it}
             </Link>
-            <Link href="/login" className="rounded-lg px-3 py-2 text-slate-600 hover:text-slate-900">
-              Log in
-            </Link>
-            <Link href="/app" className={buttonVariants({ size: "sm" })}>
-              Open the demo
+            <LanguageSwitch locale={locale} action={setLocaleAction} />
+            <Link href="/login" className={buttonVariants({ variant: "outline" })}>
+              {demo ? m.demo : m.login}
             </Link>
           </nav>
         </div>
       </header>
       <main className="flex-1">{children}</main>
       <footer className="border-t border-slate-100 bg-slate-50">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-10 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div className="flex items-center gap-3">
-            <Logo />
-            <span>© {new Date().getFullYear()} FILTR. Made in the EU.</span>
-          </div>
-          <div className="flex flex-wrap gap-4">
-            <Link href="/for-vendors">For vendors</Link>
-            <Link href="/pricing">Pricing</Link>
-            <Link href="/legal/privacy">Privacy</Link>
-            <Link href="/legal/terms">Terms</Link>
-            <Link href="/legal/dpa">DPA</Link>
-          </div>
+        <div className="mx-auto max-w-5xl px-4 py-8 text-sm text-slate-600 sm:px-6">
+          <nav className="flex flex-wrap gap-x-2">
+            {[
+              ["/for-vendors", m.vendors],
+              ["/pricing", m.pricing],
+              ["/it", m.it],
+              ["/legal/privacy", m.privacy],
+              ["/legal/terms", m.terms],
+              ["/legal/dpa", m.dpa],
+              ["/legal/notice", m.legal],
+            ].map(([href, label]) => (
+              <Link key={href} href={href!} className={link}>
+                {label}
+              </Link>
+            ))}
+          </nav>
+          <p className="mt-3 px-2 text-xs text-slate-500 sm:px-3">
+            © {new Date().getFullYear()} {company().name}
+          </p>
         </div>
       </footer>
     </div>

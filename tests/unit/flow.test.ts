@@ -27,7 +27,7 @@ const brief = {
 
 const to = (address: string) => ({ To: address, ToFull: [{ Email: address }], OriginalRecipient: address });
 const vendorMail = (id: string, from: string, body: string): PostmarkInboundPayload =>
-  ({ MessageID: id, From: from, FromFull: { Email: from, Name: "" }, Subject: "Démo", TextBody: body, Headers: [], ...to("claire.dubois@in.filtr.ai") }) as PostmarkInboundPayload;
+  ({ MessageID: id, From: from, FromFull: { Email: from, Name: "" }, Subject: "Démo", TextBody: body, Headers: [], ...to("claire.dubois@in.filtr.example") }) as PostmarkInboundPayload;
 
 describe("end-to-end demo flow", () => {
   let mods: {
@@ -61,7 +61,7 @@ describe("end-to-end demo flow", () => {
     const challenge = outbox.find((e) => e.kind === "challenge" && e.pitchId === pitch.id)!;
     expect(challenge.to).toBe("k.weber@logwerk.de");
     expect(challenge.headers["Auto-Submitted"]).toBe("auto-replied");
-    expect(challenge.replyTo).toMatch(/^r\+.+@in\.filtr\.ai$/);
+    expect(challenge.replyTo).toMatch(/^r\+.+@in\.filtr\.example$/);
     expect(challenge.from).toContain("FILTR");
 
     // Replaying the same Postmark message is a no-op
@@ -139,7 +139,7 @@ describe("end-to-end demo flow", () => {
     const repo = mods.getRepo();
     const before = (await repo.listOutbox(EXEC, 500)).length;
     expect((await mods.handleInbound(load("spoofed-exec.json"))).outcome).toBe("dropped:spoofed_forward");
-    expect((await mods.handleInbound({ ...load("ooo-autoreply.json"), To: "claire.dubois@in.filtr.ai", ToFull: [{ Email: "claire.dubois@in.filtr.ai" }], OriginalRecipient: "claire.dubois@in.filtr.ai" })).outcome).toBe(
+    expect((await mods.handleInbound({ ...load("ooo-autoreply.json"), To: "claire.dubois@in.filtr.example", ToFull: [{ Email: "claire.dubois@in.filtr.example" }], OriginalRecipient: "claire.dubois@in.filtr.example" })).outcome).toBe(
       "dropped:auto_submitted",
     );
     expect((await repo.listOutbox(EXEC, 500)).length).toBe(before);

@@ -6,16 +6,16 @@
     "Email": "sam.oneill@gridline.net",
     "Name": "Sam O'Neill"
   },
-  "To": "r+tok_gridline@in.filtr.ai",
+  "To": "r+tok_gridline@in.filtr.example",
   "ToFull": [
     {
-      "Email": "r+tok_gridline@in.filtr.ai",
+      "Email": "r+tok_gridline@in.filtr.example",
       "Name": ""
     }
   ],
   "Cc": "",
   "CcFull": [],
-  "OriginalRecipient": "r+tok_gridline@in.filtr.ai",
+  "OriginalRecipient": "r+tok_gridline@in.filtr.example",
   "ReplyTo": "",
   "MailboxHash": "tok_gridline",
   "Date": "Mon, 19 Oct 2026 09:14:02 +0200",

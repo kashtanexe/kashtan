@@ -9,7 +9,7 @@ const load = (name: string) =>
 
 const opts = {
   excludeAddresses: ["claire.dubois@northwindpay.eu", "c.dubois@northwindpay.eu"],
-  excludeDomains: ["in.filtr.ai", "mail.filtr.ai"],
+  excludeDomains: ["in.filtr.example", "mail.filtr.example"],
 };
 
 describe("extractOriginalSender: fixtures per mail client", () => {

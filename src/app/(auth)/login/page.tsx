@@ -1,56 +1,75 @@
 import Link from "next/link";
-import { ArrowRight, MailCheck } from "lucide-react";
+import { MailCheck } from "lucide-react";
+import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
-import { DemoBadge } from "@/components/demo-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
+import { setLocaleAction } from "@/i18n/actions";
+import { siteMessages } from "@/i18n/messages/site";
+import { getLocale } from "@/i18n/server";
 import { isDemoMode } from "@/lib/env";
 import { requestMagicLink } from "./actions";
 
-export const metadata = { title: "Log in" };
+export async function generateMetadata() {
+  return { title: siteMessages[await getLocale()].nav.login };
+}
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ sent?: string; error?: string }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ sent?: string; error?: string; next?: string }> }) {
   const sp = await searchParams;
-  const demo = isDemoMode();
+  const locale = await getLocale();
+  const { login: m, nav } = siteMessages[locale];
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-brand-50 to-white px-4">
+    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-8">
       <div className="w-full max-w-md">
-        <div className="mb-8 flex items-center justify-between">
+        <div className="mb-6 flex items-center justify-between">
           <Logo />
-          <DemoBadge />
+          <LanguageSwitch locale={locale} action={setLocaleAction} />
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-card">
-          {demo ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card sm:p-8">
+          {isDemoMode() ? (
             <>
-              <h1 className="text-xl font-semibold">Demo mode</h1>
-              <p className="mt-2 text-sm text-slate-600">
-                No Supabase keys are configured, so login is bypassed. You'll enter as <strong>Claire Dubois</strong>, CISO at Northwind Pay (a fictional ~2,100-person
-                EU fintech).
-              </p>
-              <Link href="/app" className={buttonVariants({ className: "mt-6 w-full" })}>
-                Enter the demo <ArrowRight className="h-4 w-4" />
+              <h1 className="text-xl font-semibold">{m.demoTitle}</h1>
+              <p className="mt-2 text-slate-600">{m.demoBody}</p>
+              <Link href="/app" className={buttonVariants({ size: "lg", className: "mt-6 w-full" })}>
+                {m.demoSubmit}
               </Link>
             </>
           ) : sp.sent ? (
-            <div className="text-center">
+            <div className="text-center" role="status">
               <MailCheck className="mx-auto h-10 w-10 text-brand-600" />
-              <h1 className="mt-4 text-xl font-semibold">Check your inbox</h1>
-              <p className="mt-2 text-sm text-slate-600">We sent a sign-in link to {sp.sent}.</p>
+              <h1 className="mt-4 text-xl font-semibold">{m.sentTitle}</h1>
+              <p className="mt-2 break-words text-slate-600">{m.sentBody(sp.sent)}</p>
             </div>
           ) : (
             <form action={requestMagicLink} className="space-y-4">
+              <input type="hidden" name="next" value={sp.next ?? ""} />
               <div>
-                <h1 className="text-xl font-semibold">Sign in</h1>
-                <p className="mt-1 text-sm text-slate-600">We'll email you a magic link. No password.</p>
+                <h1 className="text-xl font-semibold">{m.title}</h1>
+                <p className="mt-1 text-slate-600">{m.intro}</p>
               </div>
+              {sp.error ? (
+                <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">
+                  {m.errors[sp.error] ?? m.errors.failed}
+                </p>
+              ) : null}
               <div>
-                <Label htmlFor="email">Work email</Label>
-                <Input id="email" name="email" type="email" required placeholder="you@company.com" autoComplete="email" />
+                <Label htmlFor="email">{m.email}</Label>
+                <Input id="email" name="email" type="email" required autoComplete="email" />
               </div>
-              {sp.error ? <p className="text-sm text-rose-600">{sp.error === "email" ? "Please enter a valid email." : sp.error}</p> : null}
-              <Button type="submit" className="w-full">
-                Send magic link
+              <Button type="submit" size="lg" className="w-full">
+                {m.submit}
               </Button>
+              <p className="text-xs text-slate-500">
+                {m.agree}{" "}
+                <Link href="/legal/terms" className="underline">
+                  {nav.terms.toLowerCase()}
+                </Link>{" "}
+                {m.and}{" "}
+                <Link href="/legal/privacy" className="underline">
+                  {nav.privacy.toLowerCase()}
+                </Link>
+                .
+              </p>
             </form>
           )}
         </div>

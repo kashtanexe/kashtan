@@ -99,8 +99,8 @@ All optional. See `.env.example`.
 | `POSTMARK_SERVER_TOKEN` | Sending email | Emails captured in Outbox |
 | `POSTMARK_INBOUND_USER`, `POSTMARK_INBOUND_PASSWORD` | Basic auth on inbound/events webhooks | Webhooks open (demo only) |
 | `POSTMARK_CHALLENGE_STREAM`, `POSTMARK_DIGEST_STREAM` | Separate message streams | `outbound` |
-| `MAIL_FROM_DOMAIN` | Authenticated sending subdomain (`desk@…`) | `mail.filtr.ai` |
-| `INBOUND_DOMAIN` | Alias / Reply-To domain (MX → Postmark) | `in.filtr.ai` |
+| `MAIL_FROM_DOMAIN` | Authenticated sending subdomain (`desk@…`) | `mail.filtr.example` |
+| `INBOUND_DOMAIN` | Alias / Reply-To domain (MX → Postmark) | `in.filtr.example` |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Fast-Track Checkout, webhook, refunds | Simulated checkout |
 | `ANTHROPIC_API_KEY` | Claude scoring + triage | Heuristic scorer |
 | `ANTHROPIC_MODEL` | Scoring model | `claude-sonnet-5-5` |

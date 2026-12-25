@@ -13,7 +13,7 @@ export default async function BillingPage() {
   return (
     <div>
       <PageHeader title="Settings" />
-      <SettingsTabs active="/app/settings/billing" />
+      <SettingsTabs active="billing" locale="en" />
       <Card>
         <CardContent className="space-y-3 p-6 text-sm text-slate-600">
           <div className="flex items-center gap-2">
