@@ -1,3 +1,4 @@
+import { hasPro } from "@/server/account/plan";
 import { getRepo } from "@/server/repo";
 import type { ExecProfile, PitchStatus, Vendor } from "@/types/domain";
 
@@ -40,12 +41,14 @@ export async function buildVendorDatabase(orgId: string, currentExecId: string):
 
 /** How many colleagues each vendor also contacted, by vendor id. */
 export async function colleagueCounts(exec: ExecProfile): Promise<Map<string, number>> {
+  if (!(await hasPro(exec))) return new Map();
   const { rows } = await buildVendorDatabase(exec.orgId, exec.id);
   return new Map(rows.map((r) => [r.vendor.id, r.colleagueCount]));
 }
 
 /** For a single card: how many colleagues has this vendor also pitched? */
 export async function colleaguesPitchedBy(vendorId: string, exec: ExecProfile): Promise<{ name: string; status: PitchStatus }[]> {
+  if (!(await hasPro(exec))) return [];
   const repo = getRepo();
   const execs = await repo.listExecs(exec.orgId);
   const pitches = await repo.listPitches({ vendorId, execIds: execs.map((e) => e.id).filter((id) => id !== exec.id) });

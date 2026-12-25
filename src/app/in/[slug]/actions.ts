@@ -6,6 +6,7 @@ import { getLocale } from "@/i18n/server";
 import { isDemoMode } from "@/lib/env";
 import { checkLoopGuard } from "@/server/intake/loop-guard";
 import { startPitchFromLink } from "@/server/pitches/create-pitch";
+import { visitorIp, withinLimit } from "@/server/rate-limit";
 import { getRepo } from "@/server/repo";
 
 const Schema = z.object({
@@ -23,6 +24,8 @@ export async function startPitchAction(slug: string, formData: FormData) {
   if (!parsed.success) redirect(`/in/${slug}?error=invalid`);
   if (String(formData.get("website") ?? "")) redirect(`/in/${slug}?sent=1`); // honeypot
   const { name, email, company } = parsed.data;
+
+  if (!(await withinLimit("offer:ip", await visitorIp())) || !(await withinLimit("offer:client", exec.id))) redirect(`/in/${slug}?error=too_many`);
 
   const guard = checkLoopGuard({
     senderEmail: email,

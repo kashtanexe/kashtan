@@ -6,7 +6,7 @@ import { Activity, Filter, Inbox, Settings, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
-  { key: "inbox", href: "/app", icon: Inbox, also: ["/app/pitches"] },
+  { key: "inbox", href: "/app", icon: Inbox, also: ["/app/pitches", "/app/finds"] },
   { key: "filtered", href: "/app/filtered", icon: Filter, also: [] },
   { key: "activity", href: "/app/activity", icon: Activity, also: ["/app/outbox", "/app/digest"] },
   { key: "team", href: "/app/team", icon: Users, also: [] },
@@ -20,7 +20,7 @@ export function AppNav({ waiting, labels, variant }: { waiting: number; labels: 
   return (
     <nav className={bottom ? "fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden" : "flex flex-col gap-1 px-3"}>
       {ITEMS.map(({ key, href, icon: Icon, also }) => {
-        const active = href === "/app" ? path === href || path.startsWith(also[0]!) : [href, ...also].some((p) => path.startsWith(p));
+        const active = href === "/app" ? path === href || also.some((p) => path.startsWith(p)) : [href, ...also].some((p) => path.startsWith(p));
         return (
           <Link
             key={key}

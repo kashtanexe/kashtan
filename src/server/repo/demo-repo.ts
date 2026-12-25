@@ -83,6 +83,37 @@ export class DemoRepository implements Repository {
       return clone(org);
     });
   }
+  async updateOrganization(id: string, patch: Parameters<Repository["updateOrganization"]>[1]) {
+    return mutate((d) => clone(Object.assign(must(d.organizations.find((o) => o.id === id), "organization"), patch, { id })));
+  }
+  async getOrganizationByStripeCustomer(customerId: string) {
+    return clone(load().organizations.find((o) => o.stripeCustomerId === customerId) ?? null);
+  }
+  async deleteOrganization(id: string) {
+    mutate((d) => {
+      d.organizations = d.organizations.filter((o) => o.id !== id);
+      d.invites = d.invites.filter((i) => i.orgId !== id);
+      d.audit = d.audit.filter((a) => a.orgId !== id);
+    });
+  }
+  async deleteExec(id: string) {
+    mutate((d) => {
+      const pitchIds = new Set(d.pitches.filter((p) => p.execId === id).map((p) => p.id));
+      d.execs = d.execs.filter((e) => e.id !== id);
+      d.pitches = d.pitches.filter((p) => p.execId !== id);
+      d.answers = d.answers.filter((a) => !pitchIds.has(a.pitchId));
+      d.scores = d.scores.filter((s) => !pitchIds.has(s.pitchId));
+      d.payments = d.payments.filter((p) => !pitchIds.has(p.pitchId));
+      d.decisions = d.decisions.filter((x) => x.execId !== id);
+      d.criteriaSets = d.criteriaSets.filter((x) => x.execId !== id);
+      d.inbound = d.inbound.filter((x) => x.execId !== id);
+      d.outbox = d.outbox.filter((x) => x.execId !== id);
+      d.digestRuns = d.digestRuns.filter((x) => x.execId !== id);
+      d.mailboxes = d.mailboxes.filter((x) => x.execId !== id);
+      d.finds = d.finds.filter((x) => x.execId !== id);
+      d.audit.filter((a) => a.execId === id).forEach((a) => (a.execId = null));
+    });
+  }
   async getExec(id: string) {
     return clone(load().execs.find((e) => e.id === id) ?? null);
   }
@@ -314,6 +345,94 @@ export class DemoRepository implements Repository {
     mutate((d) => {
       d.emailEvents.push({ ...event, createdAt: nowIso() });
     });
+  }
+
+  async listInvites(orgId: string) {
+    return clone(load().invites.filter((i) => i.orgId === orgId));
+  }
+  async findInvitesByEmail(email: string) {
+    return clone(load().invites.filter((i) => i.email === email.toLowerCase() && i.expiresAt > nowIso()));
+  }
+  async saveInvite(input: Parameters<Repository["saveInvite"]>[0]) {
+    return mutate((d) => {
+      const invite = { ...input, email: input.email.toLowerCase(), id: randomId("inv"), createdAt: nowIso() };
+      d.invites = d.invites.filter((i) => i.orgId !== invite.orgId || i.email !== invite.email);
+      d.invites.push(invite);
+      return clone(invite);
+    });
+  }
+  async deleteInvite(id: string) {
+    mutate((d) => (d.invites = d.invites.filter((i) => i.id !== id)));
+  }
+
+  async getMailbox(execId: string) {
+    return clone(load().mailboxes.find((m) => m.execId === execId) ?? null);
+  }
+  async listMailboxes() {
+    return clone(load().mailboxes);
+  }
+  async saveMailbox(input: Parameters<Repository["saveMailbox"]>[0]) {
+    return mutate((d) => {
+      const box = { ...input, id: randomId("mbx"), createdAt: nowIso() };
+      d.mailboxes = d.mailboxes.filter((m) => m.execId !== input.execId);
+      d.mailboxes.push(box);
+      return clone(box);
+    });
+  }
+  async updateMailbox(id: string, patch: Parameters<Repository["updateMailbox"]>[1]) {
+    mutate((d) => {
+      const box = d.mailboxes.find((m) => m.id === id);
+      if (box) Object.assign(box, clone(patch), { id });
+    });
+  }
+  async deleteMailbox(execId: string) {
+    mutate((d) => (d.mailboxes = d.mailboxes.filter((m) => m.execId !== execId)));
+  }
+  async lockMailbox(id: string, seconds: number) {
+    return mutate((d) => {
+      const box = d.mailboxes.find((m) => m.id === id);
+      if (!box || (box.lockedUntil && box.lockedUntil > nowIso())) return false;
+      box.lockedUntil = new Date(Date.now() + seconds * 1000).toISOString();
+      return true;
+    });
+  }
+  async listFinds(execId: string) {
+    return clone(load().finds.filter((f) => f.execId === execId));
+  }
+  async getFind(id: string) {
+    return clone(load().finds.find((f) => f.id === id) ?? null);
+  }
+  async findBySender(execId: string, senderEmail: string) {
+    return clone(load().finds.find((f) => f.execId === execId && f.senderEmail === senderEmail) ?? null);
+  }
+  async saveFind(input: Parameters<Repository["saveFind"]>[0]) {
+    return mutate((d) => {
+      const find = { ...input, id: randomId("fnd"), createdAt: nowIso() };
+      d.finds.push(find);
+      return clone(find);
+    });
+  }
+  async updateFind(id: string, patch: Parameters<Repository["updateFind"]>[1]) {
+    mutate((d) => Object.assign(must(d.finds.find((f) => f.id === id), "find"), clone(patch), { id }));
+  }
+
+  async addAudit(entry: Parameters<Repository["addAudit"]>[0]) {
+    mutate((d) => d.audit.push({ ...entry, id: randomId("aud"), createdAt: nowIso() }));
+  }
+  async listAudit(orgId: string, limit = 100) {
+    return clone(load().audit.filter((a) => a.orgId === orgId).reverse().slice(0, limit));
+  }
+  async hitRateLimit(key: string, windowSeconds: number) {
+    return mutate((d) => {
+      const now = Date.now();
+      const current = d.rateLimits[key];
+      const next = current && current.resetsAt > now ? { ...current, hits: current.hits + 1 } : { hits: 1, resetsAt: now + windowSeconds * 1000 };
+      d.rateLimits[key] = next;
+      return next.hits;
+    });
+  }
+  async purgeOldData() {
+    // The demo store is example data: nothing to clean up.
   }
 
   async saveDigestRun(run: Parameters<Repository["saveDigestRun"]>[0]) {

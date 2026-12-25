@@ -1,4 +1,5 @@
 import type {
+  AuditEntry,
   Decision,
   DigestRun,
   CriteriaSet,
@@ -6,6 +7,8 @@ import type {
   CriterionVerdict,
   ExecProfile,
   InboundEmail,
+  MailboxConnection,
+  MailboxFind,
   Organization,
   OutboxEmail,
   Payment,
@@ -14,6 +17,7 @@ import type {
   PitchScore,
   PitchStatus,
   Suppression,
+  TeamInvite,
   Vendor,
   VendorContact,
   Verdict,
@@ -37,10 +41,15 @@ export interface DemoData {
   outbox: OutboxEmail[];
   digestRuns: DigestRun[];
   suppressions: Suppression[];
+  invites: TeamInvite[];
+  mailboxes: MailboxConnection[];
+  finds: MailboxFind[];
+  audit: AuditEntry[];
+  rateLimits: Record<string, { hits: number; resetsAt: number }>;
   emailEvents: { type: string; email: string; providerMessageId?: string; payload: unknown; createdAt: string }[];
 }
 
-export const DEMO_SEED_VERSION = 5;
+export const DEMO_SEED_VERSION = 6;
 export const DEMO_ORG_ID = "org_northwind";
 export const DEMO_EXEC_ID = "exec_claire";
 export const DEMO_SLUG = "claire-dubois";
@@ -54,12 +63,18 @@ export function createSeed(now: Date = new Date()): DemoData {
     name: "Northwind Pay",
     domain: "northwindpay.eu",
     plan: "pro",
+    stripeCustomerId: null,
+    stripeSubscriptionId: null,
+    subscriptionStatus: "active",
+    currentPeriodEnd: null,
+    cancelAtPeriodEnd: false,
     createdAt: ago(24 * 60),
   };
 
   const baseExec = {
     orgId: org.id,
     userId: null,
+    role: "member",
     companyName: "Northwind Pay",
     companySize: "~2,100 employees · EU payments & card issuing",
     timezone: "Europe/Amsterdam",
@@ -79,6 +94,7 @@ export function createSeed(now: Date = new Date()): DemoData {
   const claire: ExecProfile = {
     ...baseExec,
     id: DEMO_EXEC_ID,
+    role: "admin",
     slug: DEMO_SLUG,
     fullName: "Claire Dubois",
     title: "Chief Information Security Officer",
@@ -647,6 +663,11 @@ export function createSeed(now: Date = new Date()): DemoData {
     outbox,
     digestRuns,
     suppressions: [],
+    invites: [],
+    mailboxes: [],
+    finds: [],
+    audit: [],
+    rateLimits: {},
     emailEvents: [],
   };
 }

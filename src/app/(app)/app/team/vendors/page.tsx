@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -7,6 +8,7 @@ import { pitchMessages } from "@/i18n/messages/pitch";
 import { titled } from "@/i18n/metadata";
 import { getLocale } from "@/i18n/server";
 import { relativeTime } from "@/lib/utils";
+import { hasPro } from "@/server/account/plan";
 import { getCurrentExec } from "@/server/auth";
 import { buildVendorDatabase } from "@/server/vendors/team-history";
 import type { PitchStatus } from "@/types/domain";
@@ -18,6 +20,7 @@ const tone = (s: PitchStatus) => (s === "accepted" ? "success" : s === "surfaced
 
 export default async function VendorListPage() {
   const [exec, locale] = await Promise.all([getCurrentExec(), getLocale()]);
+  if (!(await hasPro(exec))) redirect("/app/team");
   const { rows } = await buildVendorDatabase(exec.orgId, exec.id);
   const m = appMessages[locale].team;
   return (

@@ -1,9 +1,12 @@
 import type {
+  AuditEntry,
   Decision,
   DigestRun,
   CriteriaSet,
   ExecProfile,
   InboundEmail,
+  MailboxConnection,
+  MailboxFind,
   Organization,
   OutboxEmail,
   Payment,
@@ -12,6 +15,7 @@ import type {
   PitchScore,
   PitchStatus,
   Suppression,
+  TeamInvite,
   Vendor,
   VendorContact,
 } from "@/types/domain";
@@ -37,6 +41,11 @@ export interface Repository {
   // Organisations & execs
   getOrganization(id: string): Promise<Organization | null>;
   createOrganization(input: Omit<Organization, "id" | "createdAt">): Promise<Organization>;
+  updateOrganization(id: string, patch: Partial<Organization>): Promise<Organization>;
+  getOrganizationByStripeCustomer(customerId: string): Promise<Organization | null>;
+  /** Removes an empty organisation, or one person with everything that belongs to them. */
+  deleteOrganization(id: string): Promise<void>;
+  deleteExec(id: string): Promise<void>;
   getExec(id: string): Promise<ExecProfile | null>;
   getExecBySlug(slug: string): Promise<ExecProfile | null>;
   getExecByAlias(localPart: string): Promise<ExecProfile | null>;
@@ -44,6 +53,13 @@ export interface Repository {
   listExecs(orgId?: string): Promise<ExecProfile[]>;
   createExec(input: Omit<ExecProfile, "id" | "createdAt">): Promise<ExecProfile>;
   updateExec(id: string, patch: Partial<ExecProfile>): Promise<ExecProfile>;
+
+  // Team invitations
+  listInvites(orgId: string): Promise<TeamInvite[]>;
+  findInvitesByEmail(email: string): Promise<TeamInvite[]>;
+  /** One invitation per address and organisation: inviting again renews it. */
+  saveInvite(input: Omit<TeamInvite, "id" | "createdAt">): Promise<TeamInvite>;
+  deleteInvite(id: string): Promise<void>;
 
   // Criteria (versioned)
   getCurrentCriteria(execId: string): Promise<CriteriaSet | null>;
@@ -90,6 +106,27 @@ export interface Repository {
   /** Emails sent for one client. Never across clients. */
   listOutbox(execId: string, limit?: number): Promise<OutboxEmail[]>;
   recordEmailEvent(event: { type: string; email: string; providerMessageId?: string; payload: unknown }): Promise<void>;
+
+  // Mailbox connection
+  getMailbox(execId: string): Promise<MailboxConnection | null>;
+  listMailboxes(): Promise<MailboxConnection[]>;
+  saveMailbox(input: Omit<MailboxConnection, "id" | "createdAt">): Promise<MailboxConnection>;
+  updateMailbox(id: string, patch: Partial<MailboxConnection>): Promise<void>;
+  deleteMailbox(execId: string): Promise<void>;
+  /** True for exactly one caller until the lock ends, so two runs never handle the same mailbox. */
+  lockMailbox(id: string, seconds: number): Promise<boolean>;
+  listFinds(execId: string): Promise<MailboxFind[]>;
+  getFind(id: string): Promise<MailboxFind | null>;
+  findBySender(execId: string, senderEmail: string): Promise<MailboxFind | null>;
+  saveFind(input: Omit<MailboxFind, "id" | "createdAt">): Promise<MailboxFind>;
+  updateFind(id: string, patch: Partial<MailboxFind>): Promise<void>;
+
+  // Activity log, limits, clean-up
+  addAudit(entry: Omit<AuditEntry, "id" | "createdAt">): Promise<void>;
+  listAudit(orgId: string, limit?: number): Promise<AuditEntry[]>;
+  /** Counts one use of `key` and returns the number of uses in the current window. */
+  hitRateLimit(key: string, windowSeconds: number): Promise<number>;
+  purgeOldData(): Promise<void>;
 
   // Digests
   saveDigestRun(run: Omit<DigestRun, "id">): Promise<DigestRun>;

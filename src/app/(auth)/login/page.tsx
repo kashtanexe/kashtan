@@ -14,7 +14,7 @@ export async function generateMetadata() {
   return { title: siteMessages[await getLocale()].nav.login };
 }
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ sent?: string; error?: string; next?: string }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ sent?: string; error?: string; next?: string; email?: string }> }) {
   const sp = await searchParams;
   const locale = await getLocale();
   const { login: m, nav } = siteMessages[locale];
@@ -54,7 +54,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               ) : null}
               <div>
                 <Label htmlFor="email">{m.email}</Label>
-                <Input id="email" name="email" type="email" required autoComplete="email" />
+                <Input id="email" name="email" type="email" required autoComplete="email" defaultValue={sp.email} />
               </div>
               <Button type="submit" size="lg" className="w-full">
                 {m.submit}

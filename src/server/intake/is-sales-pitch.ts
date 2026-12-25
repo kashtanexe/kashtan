@@ -22,9 +22,13 @@ const SALES_SIGNALS = [
   /\bwould you be open\b/i,
   /\bcase study\b/i,
   /\b(partner(ship)?|pilot|poc|proof of concept)\b/i,
+  /\b(seriez|serais|êtes)[- ](vous|tu)\b.*\b(disponible|ouvert|intéress)/i,
+  /\b(un|court|rapide) (échange|appel|rendez-vous|créneau)\b/i,
+  /\b(notre|nos) (solutions?|plateforme|produits?|offres?|outils?)\b/i,
+  /\bnous (aidons|accompagnons|proposons)\b/i,
 ];
-const NEWSLETTER_SIGNALS = [/\bunsubscribe\b/i, /\bview (this|in) (email|browser)\b/i, /\bnewsletter\b/i, /\bweekly roundup\b/i];
-const TRANSACTIONAL_SIGNALS = [/\b(invoice|receipt|order|payment) (#|number|confirmation)\b/i, /\byour (password|account|verification code)\b/i];
+const NEWSLETTER_SIGNALS = [/\bunsubscribe\b/i, /\bview (this|in) (email|browser)\b/i, /\bnewsletter\b/i, /\bweekly roundup\b/i, /\bse désabonner\b/i];
+const TRANSACTIONAL_SIGNALS = [/\b(votre|la) facture\b/i, /\b(invoice|receipt|order|payment) (#|number|confirmation)\b/i, /\byour (password|account|verification code)\b/i];
 const RECRUITING_SIGNALS = [/\b(candidate|recruit(er|ing)|job opening|role at|headhunt)\b/i];
 
 export function heuristicTriage(subject: string, body: string, fromName = ""): TriageResult {
@@ -55,6 +59,11 @@ const TriageSchema = z.object({
   company_name: z.string().nullable(),
   confidence: z.number(),
 });
+
+const MIN_CONFIDENCE_IN_MAILBOX = 0.7;
+
+/** In a mailbox nobody chose to show us the email, so doubt means "leave it alone". */
+export const isSurelyPitch = (t: TriageResult): boolean => t.isSalesPitch && t.confidence >= MIN_CONFIDENCE_IN_MAILBOX;
 
 /** Haiku triage: is this even a sales pitch? Falls back to heuristics without an API key. */
 export async function triageEmail(subject: string, body: string, fromName = ""): Promise<TriageResult> {

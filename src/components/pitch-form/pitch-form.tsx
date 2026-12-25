@@ -17,7 +17,7 @@ export interface VendorQuestion {
 export interface PitchFormState {
   /** By field name, or by question id. */
   errors?: Record<string, FieldError>;
-  failure?: "not_found" | "already_submitted" | "not_ready";
+  failure?: "not_found" | "already_submitted" | "not_ready" | "too_many";
 }
 
 type Action = (state: PitchFormState, formData: FormData) => Promise<PitchFormState>;

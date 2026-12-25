@@ -19,6 +19,11 @@ const EnvSchema = z.object({
   INBOUND_DOMAIN: optional,
   STRIPE_SECRET_KEY: optional,
   STRIPE_WEBHOOK_SECRET: optional,
+  STRIPE_PRO_PRICE_ID: optional,
+  MICROSOFT_CLIENT_ID: optional,
+  MICROSOFT_CLIENT_SECRET: optional,
+  GOOGLE_CLIENT_ID: optional,
+  GOOGLE_CLIENT_SECRET: optional,
   ANTHROPIC_API_KEY: optional,
   ANTHROPIC_MODEL: optional,
   ANTHROPIC_TRIAGE_MODEL: optional,
@@ -47,21 +52,28 @@ export const features = {
     if (e.DEMO_MODE === "true" || e.DEMO_MODE === "1") return false;
     return Boolean(e.NEXT_PUBLIC_SUPABASE_URL && e.NEXT_PUBLIC_SUPABASE_ANON_KEY && e.SUPABASE_SERVICE_ROLE_KEY);
   },
+  /** Real emails and payments only with a real database: demo mode has open endpoints. */
   postmark(): boolean {
-    return Boolean(getEnv().POSTMARK_SERVER_TOKEN) && !isDemoForced();
+    return Boolean(getEnv().POSTMARK_SERVER_TOKEN) && features.supabase();
   },
   stripe(): boolean {
-    return Boolean(getEnv().STRIPE_SECRET_KEY) && !isDemoForced();
+    return Boolean(getEnv().STRIPE_SECRET_KEY) && features.supabase();
+  },
+  subscriptions(): boolean {
+    return features.stripe() && Boolean(getEnv().STRIPE_PRO_PRICE_ID);
+  },
+  outlook(): boolean {
+    const e = getEnv();
+    return Boolean(e.MICROSOFT_CLIENT_ID && e.MICROSOFT_CLIENT_SECRET) && features.supabase();
+  },
+  gmail(): boolean {
+    const e = getEnv();
+    return Boolean(e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET) && features.supabase();
   },
   anthropic(): boolean {
     return Boolean(getEnv().ANTHROPIC_API_KEY);
   },
 };
-
-function isDemoForced(): boolean {
-  const v = getEnv().DEMO_MODE;
-  return v === "true" || v === "1";
-}
 
 /** Demo mode = no database configured. The whole app runs on the seeded in-memory store. */
 export function isDemoMode(): boolean {

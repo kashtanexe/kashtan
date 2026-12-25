@@ -55,6 +55,10 @@ export interface DigestData extends Base {
   stats: { received: number; waiting: number; filtered: number; accepted: number; passed: number };
   cards: (CardData & { acceptUrl: string; reviewBy: string | null })[];
   filtered: { company: string; reason: string }[];
+  /** Vendor emails that never got an answer, best match first. */
+  finds: { company: string; subject: string }[];
+  findsTotal: number;
+  findsUrl: string;
   inboxUrl: string;
   filteredUrl: string;
   settingsUrl: string;
@@ -88,15 +92,51 @@ export function weeklyDigestEmail(d: DigestData): RenderedEmail {
 <ul style="margin:0 0 10px 18px;padding:0;color:#475569;font-size:14px;">${d.filtered.map((f) => `<li><strong>${esc(f.company)}</strong> : ${esc(f.reason)}</li>`).join("").replace(/<\/strong> :/g, fr ? "</strong> :" : "</strong>:")}</ul>
 <p style="font-size:14px;"><a href="${esc(d.filteredUrl)}" style="color:#254beb;">${fr ? "Vérifier tout ce qui a été écarté" : "Check everything that was filtered out"}</a></p>`
       : "";
+  const findsTitle = fr ? `${plural(d.findsTotal, "email de fournisseur resté", "emails de fournisseurs restés")} sans réponse` : `${plural(d.findsTotal, "vendor email", "vendor emails")} without an answer`;
+  const finds =
+    d.finds.length > 0
+      ? `<h2 style="font-size:16px;margin:24px 0 6px 0;">${esc(findsTitle)}</h2>
+<ul style="margin:0 0 10px 18px;padding:0;color:#475569;font-size:14px;">${d.finds.map((f) => `<li><strong>${esc(f.company)}</strong><br>${esc(f.subject)}</li>`).join("")}</ul>
+<p style="font-size:14px;"><a href="${esc(d.findsUrl)}" style="color:#254beb;">${fr ? "Choisir à qui envoyer mes questions" : "Choose who gets my questions"}</a></p>`
+      : "";
   const body = `<p>${esc(hello(d.execFirstName, locale))}</p>
 <p>${esc(intro)}</p>
 ${d.cards.length > 0 ? `<h2 style="font-size:16px;margin:18px 0 4px 0;">${fr ? "En attente de votre décision" : "Waiting for your decision"}</h2>${cards}` : ""}
 <p style="margin:20px 0;">${button(d.inboxUrl, fr ? "Ouvrir FILTR" : "Open FILTR")}</p>
+${finds}
 ${filtered}
 <p style="font-size:14px;color:#475569;">${esc(decided)}</p>`;
   return {
     subject,
     html: layout({ locale, preheader: intro, body, footer: fr ? `Envoyé chaque vendredi à 8 h. Pour changer ce réglage : ${d.settingsUrl}` : `Sent every Friday at 8:00. To change this: ${d.settingsUrl}` }),
-    text: [hello(d.execFirstName, locale), intro, ...d.cards.map((c) => `${c.company} (${c.score}%): ${c.oneLiner}\n${c.url}`), ...d.filtered.map((f) => `- ${f.company}: ${f.reason}`), decided, d.inboxUrl].join("\n\n"),
+    text: [hello(d.execFirstName, locale), intro, ...d.cards.map((c) => `${c.company} (${c.score}%): ${c.oneLiner}\n${c.url}`), ...(d.findsTotal > 0 ? [`${findsTitle}: ${d.findsUrl}`] : []), ...d.filtered.map((f) => `- ${f.company}: ${f.reason}`), decided, d.inboxUrl].join("\n\n"),
   };
+}
+
+export function teamInviteEmail(p: { locale: Locale; inviter: string; orgName: string; url: string; days: number }): RenderedEmail {
+  return p.locale === "fr"
+    ? letter({
+        locale: "fr",
+        to: "",
+        subject: `${p.inviter} vous invite dans l'équipe ${p.orgName} sur FILTR`,
+        before: [
+          `${p.inviter} vous invite à rejoindre l'équipe ${p.orgName} sur FILTR.`,
+          "FILTR interroge les fournisseurs qui vous écrivent et ne vous montre que ceux qui répondent à vos besoins. Votre boîte reste privée : l'équipe partage seulement la liste des fournisseurs et les décisions.",
+        ],
+        action: { label: "Rejoindre l'équipe", url: p.url },
+        after: [`Connectez-vous avec cette adresse email. L'invitation est valable ${p.days} jours.`],
+        footer: "Si vous ne connaissez pas cette personne, ignorez cet email.",
+      })
+    : letter({
+        locale: "en",
+        to: "",
+        subject: `${p.inviter} invites you to the ${p.orgName} team on FILTR`,
+        before: [
+          `${p.inviter} invites you to join the ${p.orgName} team on FILTR.`,
+          "FILTR questions the vendors who write to you and shows you only those that fit your needs. Your inbox stays private: the team shares only the vendor list and the decisions.",
+        ],
+        action: { label: "Join the team", url: p.url },
+        after: [`Sign in with this email address. The invitation is valid for ${p.days} days.`],
+        footer: "If you do not know this person, ignore this email.",
+      });
 }

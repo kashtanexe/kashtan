@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { getEnv, isDemoMode } from "@/lib/env";
 
 /** Signed, expiring tokens for pitch links and 1-click email actions. */
-function secret(): string {
+export function tokenSecret(): string {
   const s = getEnv().TOKEN_SECRET;
   if (s) return s;
   if (!isDemoMode() && process.env.NODE_ENV === "production") {
@@ -15,7 +15,7 @@ const b64url = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 
 export interface TokenPayload {
   /** purpose */
-  p: "accept" | "pass" | "pitch" | "verify";
+  p: "accept" | "pass" | "pitch" | "verify" | "mailbox";
   /** subject id (pitch id) */
   s: string;
   /** extra, e.g. pass reason */
@@ -26,14 +26,14 @@ export interface TokenPayload {
 
 export function signToken(payload: Omit<TokenPayload, "e">, ttlSeconds = 60 * 60 * 24 * 14): string {
   const body = b64url(JSON.stringify({ ...payload, e: Math.floor(Date.now() / 1000) + ttlSeconds }));
-  const sig = createHmac("sha256", secret()).update(body).digest("base64url");
+  const sig = createHmac("sha256", tokenSecret()).update(body).digest("base64url");
   return `${body}.${sig}`;
 }
 
 export function verifyToken(token: string): TokenPayload | null {
   const [body, sig] = token.split(".");
   if (!body || !sig) return null;
-  const expected = createHmac("sha256", secret()).update(body).digest();
+  const expected = createHmac("sha256", tokenSecret()).update(body).digest();
   const given = Buffer.from(sig, "base64url");
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
   try {

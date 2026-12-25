@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { logger } from "@/lib/logger";
+import { applySubscription } from "@/server/account/billing";
 import { getRepo } from "@/server/repo";
 import { runScoring } from "@/server/pitches/submit-brief";
 import { computeSlaDeadline } from "./sla";
@@ -31,6 +32,8 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<void> {
     case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded": {
       const session = event.data.object;
+      // Subscriptions have their own events below.
+      if (session.mode !== "payment") return;
       if (session.payment_status !== "paid") return;
       const pi = typeof session.payment_intent === "string" ? session.payment_intent : (session.payment_intent?.id ?? null);
       await markPaymentPaid(session.id, pi);
@@ -41,6 +44,10 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<void> {
       if (payment && payment.status === "pending") await getRepo().updatePayment(payment.id, { status: "failed" });
       return;
     }
+    case "customer.subscription.created":
+    case "customer.subscription.updated":
+    case "customer.subscription.deleted":
+      return applySubscription(event.data.object.id);
     case "charge.refunded": {
       logger.info("charge refunded", { charge: event.data.object.id });
       return;

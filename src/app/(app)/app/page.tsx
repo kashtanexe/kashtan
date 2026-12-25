@@ -3,11 +3,13 @@ import { FlaskConical, Inbox as InboxIcon } from "lucide-react";
 import { OfferCard } from "@/components/offer-card";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { accountMessages } from "@/i18n/messages/account";
 import { appMessages } from "@/i18n/messages/app";
 import { titled } from "@/i18n/metadata";
 import { getLocale } from "@/i18n/server";
 import { isDemoMode } from "@/lib/env";
 import { getCurrentExec } from "@/server/auth";
+import { waitingFinds } from "@/server/mailbox/sync";
 import { listPitchViews, sortForInbox } from "@/server/pitches/views";
 import { colleagueCounts } from "@/server/vendors/team-history";
 import { Notice, PageHeader } from "./page-header";
@@ -17,7 +19,7 @@ export const generateMetadata = titled((m) => m.nav.inbox);
 export default async function InboxPage({ searchParams }: { searchParams: Promise<{ decided?: string; reset?: string }> }) {
   const sp = await searchParams;
   const [exec, locale] = await Promise.all([getCurrentExec(), getLocale()]);
-  const [all, colleagues] = await Promise.all([listPitchViews({ execId: exec.id }), colleagueCounts(exec)]);
+  const [all, colleagues, finds] = await Promise.all([listPitchViews({ execId: exec.id }), colleagueCounts(exec), waitingFinds(exec.id)]);
   const m = appMessages[locale].inbox;
   const inbox = sortForInbox(all.filter((v) => v.pitch.status === "surfaced"));
   const weekAgo = Date.now() - 7 * 86_400_000;
@@ -60,6 +62,14 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
           </Link>
         </Card>
       )}
+      {finds.length > 0 ? (
+        <Card className="mb-6 flex flex-wrap items-center justify-between gap-3 p-4">
+          <span className="text-sm font-medium">{accountMessages[locale].finds.banner(finds.length)}</span>
+          <Link href="/app/finds" className={buttonVariants({ variant: "outline" })}>
+            {accountMessages[locale].finds.see}
+          </Link>
+        </Card>
+      ) : null}
       <dl className="mb-6 grid grid-cols-3 divide-x divide-slate-200 rounded-xl border border-slate-200 bg-white">
         {stats.map((s) => (
           <div key={s.label} className="flex flex-col-reverse justify-end p-4">

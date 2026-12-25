@@ -2,11 +2,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { randomId } from "@/lib/utils";
 import type {
+  AuditEntry,
   Decision,
   DigestRun,
   CriteriaSet,
   ExecProfile,
   InboundEmail,
+  MailboxConnection,
+  MailboxFind,
   Organization,
   OutboxEmail,
   Payment,
@@ -14,6 +17,7 @@ import type {
   PitchAnswers,
   PitchScore,
   Suppression,
+  TeamInvite,
   Vendor,
   VendorContact,
 } from "@/types/domain";
@@ -62,6 +66,22 @@ export class SupabaseRepository implements Repository {
   }
   async createOrganization(input: Omit<Organization, "id" | "createdAt">) {
     return fromRow<Organization>(check(await this.db.from("organizations").insert(toRow(input)).select().single()))!;
+  }
+
+  async updateOrganization(id: string, patch: Partial<Organization>) {
+    return fromRow<Organization>(check(await this.db.from("organizations").update(toRow(patch, ["id", "createdAt"])).eq("id", id).select().single()))!;
+  }
+  async getOrganizationByStripeCustomer(customerId: string) {
+    return fromRow<Organization>(check(await this.db.from("organizations").select("*").eq("stripe_customer_id", customerId).maybeSingle()));
+  }
+  async deleteOrganization(id: string) {
+    check(await this.db.from("organizations").delete().eq("id", id));
+  }
+  /** Foreign keys remove most rows. Email logs only lose their owner that way, so they go first. */
+  async deleteExec(id: string) {
+    check(await this.db.from("outbox_emails").delete().eq("exec_id", id));
+    check(await this.db.from("inbound_emails").delete().eq("exec_id", id));
+    check(await this.db.from("exec_profiles").delete().eq("id", id));
   }
 
   private async hydrateExec(row: Row | null): Promise<ExecProfile | null> {
@@ -307,6 +327,83 @@ export class SupabaseRepository implements Repository {
   }
   async recordEmailEvent(event: { type: string; email: string; providerMessageId?: string; payload: unknown }) {
     check(await this.db.from("email_events").insert(toRow(event)));
+  }
+
+  // ----- invitations -----------------------------------------------------------
+  async listInvites(orgId: string) {
+    return fromRows<TeamInvite>(check(await this.db.from("team_invites").select("*").eq("org_id", orgId).order("created_at")));
+  }
+  async findInvitesByEmail(email: string) {
+    return fromRows<TeamInvite>(
+      check(await this.db.from("team_invites").select("*").eq("email", email.toLowerCase()).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false })),
+    );
+  }
+  async saveInvite(input: Omit<TeamInvite, "id" | "createdAt">) {
+    const row = toRow({ ...input, email: input.email.toLowerCase(), id: randomId("inv"), createdAt: new Date().toISOString() });
+    return fromRow<TeamInvite>(check(await this.db.from("team_invites").upsert(row, { onConflict: "org_id,email" }).select().single()))!;
+  }
+  async deleteInvite(id: string) {
+    check(await this.db.from("team_invites").delete().eq("id", id));
+  }
+
+  // ----- mailbox ---------------------------------------------------------------
+  async getMailbox(execId: string) {
+    return fromRow<MailboxConnection>(check(await this.db.from("mailbox_connections").select("*").eq("exec_id", execId).maybeSingle()));
+  }
+  async listMailboxes() {
+    return fromRows<MailboxConnection>(check(await this.db.from("mailbox_connections").select("*").eq("status", "active").order("last_sync_at", { nullsFirst: true })));
+  }
+  async saveMailbox(input: Omit<MailboxConnection, "id" | "createdAt">) {
+    return fromRow<MailboxConnection>(
+      check(await this.db.from("mailbox_connections").upsert(toRow({ ...input, id: randomId("mbx") }), { onConflict: "exec_id" }).select().single()),
+    )!;
+  }
+  async updateMailbox(id: string, patch: Partial<MailboxConnection>) {
+    check(await this.db.from("mailbox_connections").update(toRow(patch, ["id", "createdAt"])).eq("id", id));
+  }
+  async deleteMailbox(execId: string) {
+    check(await this.db.from("mailbox_connections").delete().eq("exec_id", execId));
+  }
+  async lockMailbox(id: string, seconds: number) {
+    const now = new Date();
+    const rows = check(
+      await this.db
+        .from("mailbox_connections")
+        .update({ locked_until: new Date(now.getTime() + seconds * 1000).toISOString() })
+        .eq("id", id)
+        .or(`locked_until.is.null,locked_until.lt.${now.toISOString()}`)
+        .select("id"),
+    );
+    return (rows ?? []).length > 0;
+  }
+  async listFinds(execId: string) {
+    return fromRows<MailboxFind>(check(await this.db.from("mailbox_finds").select("*").eq("exec_id", execId).limit(500)));
+  }
+  async getFind(id: string) {
+    return fromRow<MailboxFind>(check(await this.db.from("mailbox_finds").select("*").eq("id", id).maybeSingle()));
+  }
+  async findBySender(execId: string, senderEmail: string) {
+    return fromRow<MailboxFind>(check(await this.db.from("mailbox_finds").select("*").eq("exec_id", execId).eq("sender_email", senderEmail).maybeSingle()));
+  }
+  async saveFind(input: Omit<MailboxFind, "id" | "createdAt">) {
+    return fromRow<MailboxFind>(check(await this.db.from("mailbox_finds").insert(toRow({ ...input, id: randomId("fnd") })).select().single()))!;
+  }
+  async updateFind(id: string, patch: Partial<MailboxFind>) {
+    check(await this.db.from("mailbox_finds").update(toRow(patch, ["id", "createdAt"])).eq("id", id));
+  }
+
+  // ----- activity log, limits, clean-up ----------------------------------------
+  async addAudit(entry: Omit<AuditEntry, "id" | "createdAt">) {
+    check(await this.db.from("audit_log").insert(toRow({ ...entry, id: randomId("aud") })));
+  }
+  async listAudit(orgId: string, limit = 100) {
+    return fromRows<AuditEntry>(check(await this.db.from("audit_log").select("*").eq("org_id", orgId).order("created_at", { ascending: false }).limit(limit)));
+  }
+  async hitRateLimit(key: string, windowSeconds: number) {
+    return check(await this.db.rpc("hit_rate_limit", { p_key: key, p_window_seconds: windowSeconds })) as number;
+  }
+  async purgeOldData() {
+    check(await this.db.rpc("purge_old_data"));
   }
 
   // ----- digests ---------------------------------------------------------------

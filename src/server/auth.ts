@@ -4,6 +4,7 @@ import { getLocale } from "@/i18n/server";
 import { features } from "@/lib/env";
 import { slugify } from "@/lib/utils";
 import { getSupabaseServer } from "@/lib/supabase/server";
+import { newOrganization } from "@/server/account/team";
 import { getRepo } from "@/server/repo";
 import { DEMO_EXEC_ID } from "@/server/repo/demo-seed";
 import { DEFAULT_THRESHOLD } from "@/server/scoring/threshold";
@@ -35,13 +36,14 @@ export async function getCurrentExec(): Promise<ExecProfile> {
   if (unclaimed) return repo.updateExec(unclaimed.id, { userId: user.id });
 
   const domain = email.split("@")[1] ?? "example.com";
-  const org = await repo.createOrganization({ name: domain, domain, plan: "free" });
+  const org = await repo.createOrganization(newOrganization(domain, domain));
   const local = email.split("@")[0] ?? "exec";
   let slug = slugify(local) || "exec";
   if ((await repo.getExecBySlug(slug)) || (await repo.getExecByAlias(slug.replace(/-/g, ".")))) slug = `${slug}-${randomLetters(4)}`;
   return repo.createExec({
     orgId: org.id,
     userId: user.id,
+    role: "admin",
     slug,
     fullName: local.replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
     title: "",

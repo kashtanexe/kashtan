@@ -28,6 +28,7 @@ const en = {
       noreply_sender: "Use an address that can receive replies.",
       own_domain: "This page is for outside vendors.",
       not_ready: "This page is not open yet. Please come back later.",
+      too_many: "Too many attempts. Please try again in an hour.",
       other: "Something went wrong. Please try again.",
     } as Record<string, string>,
   },
@@ -71,6 +72,7 @@ const en = {
       not_found: "This link is not valid or has expired.",
       already_submitted: "Your answers were already sent.",
       not_ready: "This form is not open yet. Please try again later.",
+      too_many: "Too many attempts. Please try again in an hour.",
     },
   },
   followUp: {
@@ -128,6 +130,7 @@ const fr: typeof en = {
       noreply_sender: "Utilisez une adresse qui peut recevoir des réponses.",
       own_domain: "Cette page est réservée aux fournisseurs externes.",
       not_ready: "Cette page n'est pas encore ouverte. Revenez plus tard.",
+      too_many: "Trop d'essais. Réessayez dans une heure.",
       other: "Une erreur est survenue. Veuillez réessayer.",
     },
   },
@@ -171,6 +174,7 @@ const fr: typeof en = {
       not_found: "Ce lien n'est pas valide ou a expiré.",
       already_submitted: "Vos réponses ont déjà été envoyées.",
       not_ready: "Ce formulaire n'est pas encore ouvert. Réessayez plus tard.",
+      too_many: "Trop d'essais. Réessayez dans une heure.",
     },
   },
   followUp: {

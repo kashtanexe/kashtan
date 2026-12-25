@@ -10,13 +10,24 @@ export interface Organization {
   name: string;
   domain: string;
   plan: Plan;
+  stripeCustomerId: string | null;
+  stripeSubscriptionId: string | null;
+  /** Stripe's own word: "active", "past_due", "canceled"... "none" before the first subscription. */
+  subscriptionStatus: string;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
   createdAt: string;
 }
+
+export const TEAM_ROLES = ["admin", "member"] as const;
+export type TeamRole = (typeof TEAM_ROLES)[number];
 
 export interface ExecProfile {
   id: string;
   orgId: string;
   userId: string | null;
+  /** Admins invite people and manage the subscription. */
+  role: TeamRole;
   slug: string;
   fullName: string;
   title: string;
@@ -114,7 +125,7 @@ export const PITCH_STATUSES = [
 ] as const;
 export type PitchStatus = (typeof PITCH_STATUSES)[number];
 
-export type PitchSource = "alias" | "forward" | "link";
+export type PitchSource = "alias" | "forward" | "link" | "mailbox";
 
 export interface Pitch {
   id: string;
@@ -239,7 +250,7 @@ export interface Payment {
   refundedAt: string | null;
 }
 
-export type RouteType = "exec_forward" | "direct_to_alias" | "vendor_reply" | "unknown";
+export type RouteType = "exec_forward" | "direct_to_alias" | "vendor_reply" | "mailbox" | "unknown";
 
 export interface InboundEmail {
   id: string;
@@ -298,4 +309,81 @@ export interface PitchView {
   score: PitchScore | null;
   decision: Decision | null;
   payment: Payment | null;
+}
+
+export interface TeamInvite {
+  id: string;
+  orgId: string;
+  email: string;
+  role: TeamRole;
+  invitedBy: string | null;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export type MailboxProvider = "outlook" | "gmail" | "demo";
+
+/** Progress of the one-time search for forgotten vendor emails. */
+export interface LookbackState {
+  status: "running" | "done";
+  /** Provider's page marker. */
+  cursor: string | null;
+  since: string;
+  until: string;
+  read: number;
+  triaged: number;
+  estimated: number;
+}
+
+export interface MailboxConnection {
+  id: string;
+  execId: string;
+  provider: MailboxProvider;
+  email: string;
+  /** Encrypted. */
+  refreshToken: string;
+  status: "active" | "needs_reconnect";
+  /** auto: send the questions to new vendors. ask_first: list them and wait. */
+  mode: "auto" | "ask_first";
+  folderId: string | null;
+  lastSyncAt: string | null;
+  recentIds: string[];
+  /** Keyed hashes of the people this person already wrote to. */
+  knownContacts: string[];
+  knownUntil: string | null;
+  lookback: LookbackState;
+  lockedUntil: string | null;
+  createdAt: string;
+}
+
+/** A vendor email found in the mailbox. Nobody is contacted until the person says so. */
+export interface MailboxFind {
+  id: string;
+  execId: string;
+  origin: "lookback" | "new";
+  messageId: string;
+  senderEmail: string;
+  senderName: string;
+  companyName: string;
+  subject: string;
+  snippet: string;
+  receivedAt: string;
+  emailCount: number;
+  /** Text of the criteria this email seems to match. */
+  matched: string[];
+  criteriaTotal: number;
+  status: "new" | "asked" | "ignored";
+  pitchId: string | null;
+  createdAt: string;
+}
+
+export interface AuditEntry {
+  id: string;
+  orgId: string;
+  execId: string | null;
+  /** Name at the time, kept if the person leaves. */
+  actor: string;
+  action: string;
+  detail: string;
+  createdAt: string;
 }

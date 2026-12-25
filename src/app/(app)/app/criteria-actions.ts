@@ -8,11 +8,13 @@ import { CriteriaListSchema } from "@/lib/criteria/schema";
 import { features } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { formatMoney } from "@/lib/utils";
+import { audit } from "@/server/account/audit";
 import { getCurrentExec } from "@/server/auth";
 import { documentFromText, DocumentReadError, readDocument, type ClientDocument } from "@/server/criteria/document";
 import { extractFromDocument, extractFromSentence } from "@/server/criteria/extract";
 import { applyChange, suggestCriteriaChanges } from "@/server/criteria/suggest-changes";
 import { listPitchViews } from "@/server/pitches/views";
+import { withinLimit } from "@/server/rate-limit";
 import { getRepo } from "@/server/repo";
 import type { CriteriaSource, Criterion } from "@/types/domain";
 
@@ -25,7 +27,8 @@ const fail = (error: ExtractError | "scanned_needs_ai"): ExtractState => ({ stat
 
 /** Turns a sentence or a requirements document into criteria. Nothing is saved here. */
 export async function extractCriteriaAction(_prev: ExtractState, formData: FormData): Promise<ExtractState> {
-  await getCurrentExec();
+  const exec = await getCurrentExec();
+  if (!(await withinLimit("criteria:person", exec.id))) return fail("rate_limited");
   const locale = await getLocale();
   try {
     if (formData.get("mode") === "sentence") {
@@ -79,6 +82,7 @@ export async function saveCriteriaAction(formData: FormData) {
     criteria: parsed.data,
     source: SOURCES.find((s) => s === formData.get("source")) ?? "manual",
   });
+  await audit(exec, "criteria.saved");
   revalidatePath("/app", "layout");
   redirect(`${back}?saved=1`);
 }

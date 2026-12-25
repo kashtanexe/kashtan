@@ -5,6 +5,7 @@ import type { PitchFormState } from "@/components/pitch-form/pitch-form";
 import { signToken } from "@/lib/tokens";
 import { completeDemoCheckout, createFastTrackCheckout } from "@/server/payments/create-checkout";
 import { canAccessPitch } from "@/server/pitches/access";
+import { withinLimit } from "@/server/rate-limit";
 import { BriefSchema, submitBrief, submitFollowUp, type FieldError, type SubmitResult } from "@/server/pitches/submit-brief";
 
 const KNOWN: FieldError[] = ["required", "too_short", "too_long", "url", "price", "choice"];
@@ -52,6 +53,7 @@ export async function submitBriefAction(pitchId: string, token: string, _prev: P
     }
     return { errors };
   }
+  if (!(await withinLimit("answers:offer", pitchId))) return { failure: "too_many" };
   const result = await submitBrief(pitchId, parsed.data);
   if (!result.ok) return failed(result);
   const t = encodeURIComponent(token || signToken({ p: "pitch", s: pitchId }));
@@ -62,6 +64,7 @@ export async function submitBriefAction(pitchId: string, token: string, _prev: P
 export async function submitFollowUpAction(pitchId: string, token: string, _prev: PitchFormState, formData: FormData): Promise<PitchFormState> {
   if (!canAccessPitch(pitchId, token)) return { failure: "not_found" };
   const replies = Object.fromEntries(Object.entries(readAnswers(formData)).map(([id, a]) => [id, a.text]));
+  if (!(await withinLimit("answers:offer", pitchId))) return { failure: "too_many" };
   const result = await submitFollowUp(pitchId, replies);
   if (!result.ok) return failed(result);
   redirect(`/pitch/${pitchId}/status?sent=1&t=${encodeURIComponent(token || signToken({ p: "pitch", s: pitchId }))}`);

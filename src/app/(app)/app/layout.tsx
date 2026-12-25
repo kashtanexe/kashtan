@@ -10,6 +10,7 @@ import { initials } from "@/lib/utils";
 import { getCurrentExec } from "@/server/auth";
 import { getRepo } from "@/server/repo";
 import { resetDemoAction, setAppLocaleAction } from "./actions";
+import { InviteBanner } from "./invite-banner";
 import { AppNav } from "./nav";
 
 export const dynamic = "force-dynamic";
@@ -50,7 +51,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </aside>
       <main className="min-w-0 flex-1">
-        <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 lg:py-10">{children}</div>
+        <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 lg:py-10">
+          <InviteBanner exec={exec} locale={locale} />
+          {children}
+        </div>
         <div className="px-4 pb-24 text-center text-xs text-slate-500 lg:hidden">
           <AccountLinks demo={demo} labels={m} />
         </div>

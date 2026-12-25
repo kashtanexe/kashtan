@@ -1,3 +1,4 @@
+import { htmlToText } from "@/lib/text";
 import type { PostmarkHeader, PostmarkInboundPayload } from "@/lib/email/types";
 
 export type ExtractionMethod = "rfc822" | "header_block" | "fallback" | "none";
@@ -75,23 +76,6 @@ const HEADER_LINE_RE = new RegExp(`^[\\s>*_]*(${labelPattern(ALL_LABELS)})[\\s*_
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-export function htmlToText(html: string): string {
-  return html
-    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, "")
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(p|div|tr|li|h[1-6]|blockquote)>/gi, "\n")
-    .replace(/<hr[^>]*>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&amp;/gi, "&")
-    .replace(/[ \t]+\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n");
-}
 
 /** Decode RFC 2047 encoded-words (=?UTF-8?B?...?= / =?UTF-8?Q?...?=). */
 export function decodeEncodedWords(s: string): string {

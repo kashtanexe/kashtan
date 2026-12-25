@@ -24,7 +24,7 @@ const en = {
     not_credible: "Not convinced by the proof",
   } as Record<PassReason, string>,
   verdicts: { met: "Met", partly: "Partly met", not_met: "Not met", unproven: "Not proven" } as Record<Verdict, string>,
-  sources: { forward: "Forwarded by you", alias: "Sent to your FILTR address", link: "From your public link" } as Record<PitchSource, string>,
+  sources: { forward: "Forwarded by you", alias: "Sent to your FILTR address", link: "From your public link", mailbox: "Found in your mailbox" } as Record<PitchSource, string>,
   filterReason: (r: FilterReason) =>
     r.kind === "injection" ? "The vendor's text tries to manipulate the AI" : r.kind === "dealbreaker" ? `Contains the word "${r.word}"` : `Must have not met: ${r.text}`,
   belowThreshold: (total: number, threshold: number) => `${total}% match, below your ${threshold}% limit`,
@@ -54,7 +54,7 @@ const fr: typeof en = {
     not_credible: "Preuves peu convaincantes",
   },
   verdicts: { met: "Rempli", partly: "En partie rempli", not_met: "Non rempli", unproven: "Non prouvé" },
-  sources: { forward: "Transférée par vous", alias: "Reçue sur votre adresse FILTR", link: "Depuis votre lien public" },
+  sources: { forward: "Transférée par vous", alias: "Reçue sur votre adresse FILTR", link: "Depuis votre lien public", mailbox: "Trouvée dans votre messagerie" },
   filterReason: (r) =>
     r.kind === "injection" ? "Le texte du fournisseur tente de manipuler l'IA" : r.kind === "dealbreaker" ? `Contient le mot « ${r.word} »` : `Indispensable non rempli : ${r.text}`,
   belowThreshold: (total, threshold) => `${total} % de correspondance, sous votre limite de ${threshold} %`,

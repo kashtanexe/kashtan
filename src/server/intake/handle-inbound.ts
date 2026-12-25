@@ -6,6 +6,7 @@ import { appUrl, mailDomains } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { firstName } from "@/lib/utils";
 import { guessLocale } from "@/server/criteria/document";
+import { withinLimit } from "@/server/rate-limit";
 import { getRepo } from "@/server/repo";
 import { createPitch, resendChallenge, sendChallenge } from "@/server/pitches/create-pitch";
 import { submitFollowUp } from "@/server/pitches/submit-brief";
@@ -101,6 +102,7 @@ export async function handleInbound(payload: PostmarkInboundPayload): Promise<In
   if (!exec) return finish({ ...base, outcome: "dropped:unknown_alias", note: `No exec for alias ${route.localPart}` });
   const routeType = classifyAliasMessage(fromEmail, exec.verifiedAddresses);
   const rec = { ...base, execId: exec.id, routeType };
+  if (!(await withinLimit("inbound:client", exec.id))) return finish({ ...rec, outcome: "dropped:too_many", note: "Daily limit reached for this address" });
 
   let senderEmail: string;
   let senderName: string;
