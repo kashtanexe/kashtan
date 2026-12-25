@@ -8,7 +8,7 @@ const load = (name: string) =>
   JSON.parse(fs.readFileSync(path.join(__dirname, "../fixtures/inbound", name), "utf8")) as PostmarkInboundPayload;
 
 const opts = {
-  excludeAddresses: ["claire.dubois@northwindpay.eu", "c.dubois@northwindpay.eu"],
+  excludeAddresses: ["claire.dubois@northwindpay.example", "c.dubois@northwindpay.example"],
   excludeDomains: ["in.filtr.example", "mail.filtr.example"],
 };
 
@@ -55,7 +55,7 @@ describe("extractOriginalSender: fixtures per mail client", () => {
 
   it("never returns the exec's own address", () => {
     const r = extractOriginalSender(
-      { MessageID: "x", From: "claire.dubois@northwindpay.eu", TextBody: "From: Claire Dubois <claire.dubois@northwindpay.eu>\nSubject: note to self" },
+      { MessageID: "x", From: "claire.dubois@northwindpay.example", TextBody: "From: Claire Dubois <claire.dubois@northwindpay.example>\nSubject: note to self" },
       opts,
     );
     expect(r.email).toBeNull();
@@ -63,7 +63,7 @@ describe("extractOriginalSender: fixtures per mail client", () => {
   });
 
   it("uses a low-confidence loose scan when there is no header block", () => {
-    const r = extractOriginalSender({ MessageID: "x", From: "claire.dubois@northwindpay.eu", Subject: "Fwd: hi", TextBody: "Ping me at bob@vendor.io thanks" }, opts);
+    const r = extractOriginalSender({ MessageID: "x", From: "claire.dubois@northwindpay.example", Subject: "Fwd: hi", TextBody: "Ping me at bob@vendor.io thanks" }, opts);
     expect(r.method).toBe("fallback");
     expect(r.email).toBe("bob@vendor.io");
     expect(r.confidence).toBeLessThan(MIN_CONFIDENCE);

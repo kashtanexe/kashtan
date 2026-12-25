@@ -1,9 +1,9 @@
 {
   "FromName": "Claire Dubois",
   "MessageStream": "inbound",
-  "From": "claire.dubois@northwindpay.eu",
+  "From": "claire.dubois@northwindpay.example",
   "FromFull": {
-    "Email": "claire.dubois@northwindpay.eu",
+    "Email": "claire.dubois@northwindpay.example",
     "Name": "Claire Dubois",
     "MailboxHash": ""
   },
@@ -29,7 +29,7 @@
       "Name": "Browser DLP for GenAI.eml",
       "ContentType": "message/rfc822",
       "ContentLength": 0,
-      "Content": "UmV0dXJuLVBhdGg6IDx0b21AdmVpbGdhdGUuYWk+DQpGcm9tOiA9P1VURi04P0I/Vkc5dElFaGhjblJzWlhrPT89IDx0b21AdmVpbGdhdGUuYWk+DQpUbzogQ2xhaXJlIER1Ym9pcyA8Y2xhaXJlLmR1Ym9pc0Bub3J0aHdpbmRwYXkuZXU+DQpTdWJqZWN0OiBCcm93c2VyIERMUCBmb3IgR2VuQUkNCkRhdGU6IE1vbiwgMTkgT2N0IDIwMjYgMDY6NTg6MDAgKzAwMDANCk1lc3NhZ2UtSUQ6IDxhYmMxMjNAdmVpbGdhdGUuYWk+DQpNSU1FLVZlcnNpb246IDEuMA0KQ29udGVudC1UeXBlOiBtdWx0aXBhcnQvYWx0ZXJuYXRpdmU7IGJvdW5kYXJ5PSJiMSINCg0KLS1iMQ0KQ29udGVudC1UeXBlOiB0ZXh0L3BsYWluOyBjaGFyc2V0PXV0Zi04DQpDb250ZW50LVRyYW5zZmVyLUVuY29kaW5nOiBxdW90ZWQtcHJpbnRhYmxlDQoNCkhpIENsYWlyZSwgMSBpbiA1IGVtcGxveWVlcyBwYXN0ZSBjdXN0b21lciBkYXRhIGludG8gcHVibGljIExMTXMuIFdlIHJlZGFjdCBpdCBpbiB0aGUgYnJvd3NlciA9DQpiZWZvcmUgaXQgbGVhdmVzLiAxNSBtaW51dGVzPw0KLS1iMQ0KQ29udGVudC1UeXBlOiB0ZXh0L2h0bWw7IGNoYXJzZXQ9dXRmLTgNCg0KPHA+SGkgQ2xhaXJlPC9wPg0KLS1iMS0tDQo="
+      "Content": "UmV0dXJuLVBhdGg6IDx0b21AdmVpbGdhdGUuYWk+DQpGcm9tOiA9P1VURi04P0I/Vkc5dElFaGhjblJzWlhrPT89IDx0b21AdmVpbGdhdGUuYWk+DQpUbzogQ2xhaXJlIER1Ym9pcyA8Y2xhaXJlLmR1Ym9pc0Bub3J0aHdpbmRwYXkuZXhhbXBsZT4NClN1YmplY3Q6IEJyb3dzZXIgRExQIGZvciBHZW5BSQ0KRGF0ZTogTW9uLCAxOSBPY3QgMjAyNiAwNjo1ODowMCArMDAwMA0KTWVzc2FnZS1JRDogPGFiYzEyM0B2ZWlsZ2F0ZS5haT4NCk1JTUUtVmVyc2lvbjogMS4wDQpDb250ZW50LVR5cGU6IG11bHRpcGFydC9hbHRlcm5hdGl2ZTsgYm91bmRhcnk9ImIxIg0KDQotLWIxDQpDb250ZW50LVR5cGU6IHRleHQvcGxhaW47IGNoYXJzZXQ9dXRmLTgNCkNvbnRlbnQtVHJhbnNmZXItRW5jb2Rpbmc6IHF1b3RlZC1wcmludGFibGUNCg0KSGkgQ2xhaXJlLCAxIGluIDUgZW1wbG95ZWVzIHBhc3RlIGN1c3RvbWVyIGRhdGEgaW50byBwdWJsaWMgTExNcy4gV2UgcmVkYWN0IGl0IGluIHRoZSBicm93c2VyID0NCmJlZm9yZSBpdCBsZWF2ZXMuIDE1IG1pbnV0ZXM/DQotLWIxDQpDb250ZW50LVR5cGU6IHRleHQvaHRtbDsgY2hhcnNldD11dGYtOA0KDQo8cD5IaSBDbGFpcmU8L3A+DQotLWIxLS0NCg=="
     }
   ],
   "MessageID": "fx-rfc822-0001",

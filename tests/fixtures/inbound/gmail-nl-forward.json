@@ -1,9 +1,9 @@
 {
   "FromName": "Claire Dubois",
   "MessageStream": "inbound",
-  "From": "claire.dubois@northwindpay.eu",
+  "From": "claire.dubois@northwindpay.example",
   "FromFull": {
-    "Email": "claire.dubois@northwindpay.eu",
+    "Email": "claire.dubois@northwindpay.example",
     "Name": "Claire Dubois",
     "MailboxHash": ""
   },
@@ -33,5 +33,5 @@
       "Value": "DKIM_SIGNED,DKIM_VALID,DKIM_VALID_AU,SPF_PASS"
     }
   ],
-  "TextBody": "---------- Doorgestuurd bericht ---------\nVan: Erik Lund <erik.lund@northlight-sec.eu>\nDate: ma 19 okt 2026 om 08:30\nSubject: Red teaming onder DORA (TLPT)\nTo: <claire.dubois@northwindpay.eu>\n\nBeste Claire,\n\nWe hebben nog twee TLPT-slots in H1 2027.\n\nErik"
+  "TextBody": "---------- Doorgestuurd bericht ---------\nVan: Erik Lund <erik.lund@northlight-sec.eu>\nDate: ma 19 okt 2026 om 08:30\nSubject: Red teaming onder DORA (TLPT)\nTo: <claire.dubois@northwindpay.example>\n\nBeste Claire,\n\nWe hebben nog twee TLPT-slots in H1 2027.\n\nErik"
 }

@@ -1,9 +1,9 @@
 {
   "FromName": "Claire Dubois",
   "MessageStream": "inbound",
-  "From": "claire.dubois@northwindpay.eu",
+  "From": "claire.dubois@northwindpay.example",
   "FromFull": {
-    "Email": "claire.dubois@northwindpay.eu",
+    "Email": "claire.dubois@northwindpay.example",
     "Name": "Claire Dubois",
     "MailboxHash": ""
   },
@@ -33,5 +33,5 @@
       "Value": "DKIM_SIGNED,DKIM_VALID,DKIM_VALID_AU,SPF_PASS"
     }
   ],
-  "TextBody": "\n\n________________________________\nDe: Lucía Fernández <lucia.fernandez@guardia-ia.es>\nEnviado: lunes, 19 de octubre de 2026 9:02\nPara: Claire Dubois <claire.dubois@northwindpay.eu>\nAsunto: Gobernanza de IA generativa\n\nHola Claire,\n\n¿Tienes 15 minutos para hablar de fugas de datos en ChatGPT?\n\nLucía"
+  "TextBody": "\n\n________________________________\nDe: Lucía Fernández <lucia.fernandez@guardia-ia.es>\nEnviado: lunes, 19 de octubre de 2026 9:02\nPara: Claire Dubois <claire.dubois@northwindpay.example>\nAsunto: Gobernanza de IA generativa\n\nHola Claire,\n\n¿Tienes 15 minutos para hablar de fugas de datos en ChatGPT?\n\nLucía"
 }

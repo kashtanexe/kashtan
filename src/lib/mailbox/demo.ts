@@ -52,7 +52,7 @@ const MAILS: DemoMail[] = [
     text: "Hi,\n\nOur products help teams sit better. We can save you 20% on office chairs this quarter. Can we book a 15 min call this week?\n\nTom",
     daysAgo: 8,
   },
-  { id: "demo-5", from: "lucas.meyer@northwindpay.eu", name: "Lucas Meyer", subject: "Budget Q1", text: "Hi Claire, can we go through our tool budget this week? 20 min is enough.", daysAgo: 3 },
+  { id: "demo-5", from: "lucas.meyer@northwindpay.example", name: "Lucas Meyer", subject: "Budget Q1", text: "Hi Claire, can we go through our tool budget this week? 20 min is enough.", daysAgo: 3 },
   { id: "demo-6", from: "ines.robert@cartelis-bank.example", name: "Inès Robert", subject: "Security questionnaire", text: "Hi Claire, thank you for the call. Could you send the pilot results by Friday?", daysAgo: 5 },
   { id: "demo-7", from: "news@securityweekly-digest.example", name: "Security Weekly", subject: "Weekly roundup", text: "This week's newsletter. View in browser. Unsubscribe.", daysAgo: 2, bulk: true },
   { id: "demo-8", from: "billing@cloudhost.example", name: "Cloudhost", subject: "Your invoice", text: "Your invoice number 20418 is ready. Payment confirmation will follow.", daysAgo: 12 },
@@ -63,7 +63,7 @@ export const demo: OAuthProvider = {
   authUrl: ({ state, redirectUri }) => `${redirectUri}?${new URLSearchParams({ code: "demo", state })}`,
   exchange: async () => ({ accessToken: String(Date.now()), refreshToken: String(Date.now()) }),
   refresh: async (refreshToken) => ({ accessToken: refreshToken, refreshToken: null }),
-  address: async () => "claire.dubois@northwindpay.eu",
+  address: async () => "claire.dubois@northwindpay.example",
   client: (accessToken) => demoClient(Number(accessToken)),
 };
 

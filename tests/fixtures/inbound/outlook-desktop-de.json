@@ -1,9 +1,9 @@
 {
   "FromName": "Claire Dubois",
   "MessageStream": "inbound",
-  "From": "claire.dubois@northwindpay.eu",
+  "From": "claire.dubois@northwindpay.example",
   "FromFull": {
-    "Email": "claire.dubois@northwindpay.eu",
+    "Email": "claire.dubois@northwindpay.example",
     "Name": "Claire Dubois",
     "MailboxHash": ""
   },
@@ -33,5 +33,5 @@
       "Value": "DKIM_SIGNED,DKIM_VALID,DKIM_VALID_AU,SPF_PASS"
     }
   ],
-  "TextBody": "FYI\n\n-----Ursprüngliche Nachricht-----\nVon: Katrin Weber [mailto:k.weber@logwerk.de]\nGesendet: Montag, 19. Oktober 2026 07:55\nAn: Dubois, Claire <claire.dubois@northwindpay.eu>\nBetreff: SIEM-Kosten halbieren\n\nHallo Frau Dubois,\n\nwir senken SIEM-Kosten um 40 %. Hätten Sie 15 Minuten?\n\nKatrin Weber"
+  "TextBody": "FYI\n\n-----Ursprüngliche Nachricht-----\nVon: Katrin Weber [mailto:k.weber@logwerk.de]\nGesendet: Montag, 19. Oktober 2026 07:55\nAn: Dubois, Claire <claire.dubois@northwindpay.example>\nBetreff: SIEM-Kosten halbieren\n\nHallo Frau Dubois,\n\nwir senken SIEM-Kosten um 40 %. Hätten Sie 15 Minuten?\n\nKatrin Weber"
 }

@@ -1,9 +1,9 @@
 {
   "FromName": "Claire Dubois",
   "MessageStream": "inbound",
-  "From": "claire.dubois@northwindpay.eu",
+  "From": "claire.dubois@northwindpay.example",
   "FromFull": {
-    "Email": "claire.dubois@northwindpay.eu",
+    "Email": "claire.dubois@northwindpay.example",
     "Name": "Claire Dubois",
     "MailboxHash": ""
   },

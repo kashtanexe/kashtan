@@ -7,12 +7,12 @@ import { verifyForwarder } from "@/server/intake/verify-forwarder";
 
 const load = (name: string) =>
   JSON.parse(fs.readFileSync(path.join(__dirname, "../fixtures/inbound", name), "utf8")) as PostmarkInboundPayload;
-const addrs = ["claire.dubois@northwindpay.eu"];
+const addrs = ["claire.dubois@northwindpay.example"];
 
 const check = (headers: PostmarkInboundPayload["Headers"], secretMatches = true) => verifyForwarder({ fromEmail: addrs[0]!, headers, verifiedAddresses: addrs, secretMatches });
 const tests = (value: string) => ({ Name: "X-Spam-Tests", Value: value });
 const spf = (value: string) => ({ Name: "Received-SPF", Value: value });
-const goodSpf = spf("Pass (sender SPF authorized) identity=mailfrom; client-ip=203.0.113.7; helo=mail.example; envelope-from=claire.dubois@northwindpay.eu; receiver=x@in.filtr.example");
+const goodSpf = spf("Pass (sender SPF authorized) identity=mailfrom; client-ip=203.0.113.7; helo=mail.example; envelope-from=claire.dubois@northwindpay.example; receiver=x@in.filtr.example");
 
 describe("verify forwarder", () => {
   it("accepts a forward signed by the client's domain", () => {
@@ -36,7 +36,7 @@ describe("verify forwarder", () => {
   });
 
   it("is not fooled by headers that the sender wrote", () => {
-    const forged = { Name: "Authentication-Results", Value: "mx.postmarkapp.com; dkim=pass header.d=northwindpay.eu; dmarc=pass header.from=northwindpay.eu" };
+    const forged = { Name: "Authentication-Results", Value: "mx.postmarkapp.com; dkim=pass header.d=northwindpay.example; dmarc=pass header.from=northwindpay.example" };
     expect(check([tests("SPF_FAIL"), forged]).verified).toBe(false);
     expect(check([tests("SPF_FAIL"), tests("DKIM_VALID_AU,SPF_PASS"), goodSpf]).verified).toBe(false);
     expect(check([tests("SPF_PASS"), spf("Pass identity=mailfrom; envelope-from=a@attacker.example"), goodSpf]).verified).toBe(false);
@@ -51,7 +51,7 @@ describe("classify route", () => {
     expect(classifyRecipient(load("ooo-autoreply.json"), "in.filtr.example")).toMatchObject({ kind: "vendor_reply", token: "tok_gridline" });
   });
   it("tells exec forwards from direct vendor mail", () => {
-    expect(classifyAliasMessage("Claire.Dubois@northwindpay.eu", addrs)).toBe("exec_forward");
+    expect(classifyAliasMessage("Claire.Dubois@northwindpay.example", addrs)).toBe("exec_forward");
     expect(classifyAliasMessage("laura.chen@atlasendpoint.com", addrs)).toBe("direct_to_alias");
   });
 });
