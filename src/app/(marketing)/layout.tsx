@@ -51,7 +51,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             ))}
           </nav>
           <p className="mt-3 px-2 text-xs text-slate-500 sm:px-3">
-            © {new Date().getFullYear()} {company().name}
+            © {new Date().getFullYear()} {company().name ?? "FILTR"}
           </p>
         </div>
       </footer>

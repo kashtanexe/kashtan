@@ -3,7 +3,7 @@ import { safeNext } from "@/lib/safe-next";
 import { deleteAccount, exportPersonalData } from "@/server/account/personal-data";
 import { acceptInvite, changeRole, inviteMember, pendingInvites, removeMember } from "@/server/account/team";
 import { getRepo } from "@/server/repo";
-import { DEMO_EXEC_ID } from "@/server/repo/demo-seed";
+import { createSeed, DEMO_EXEC_ID } from "@/server/repo/demo-seed";
 import { colleagueCounts } from "@/server/vendors/team-history";
 
 const claire = async () => (await getRepo().getExec(DEMO_EXEC_ID))!;
@@ -106,4 +106,21 @@ describe("limits and redirects", () => {
     ["/app\\@evil.example", "/app"],
     [null, "/app"],
   ])("after sign-in, %s goes to %s", (value, expected) => expect(safeNext(value)).toBe(expected));
+});
+
+describe("French example data", () => {
+  it("leaves no English sentence and keeps the same structure", async () => {
+    const now = new Date();
+    const [en, fr] = [createSeed(now), createSeed(now, "fr")];
+    const names = new Set(["Joost van der Berg"]);
+    const same: string[] = [];
+    const walk = (a: unknown, b: unknown) => {
+      if (typeof a === "string") {
+        if (a === b && /^\S+ \S+ \S+ \S+/.test(a) && !names.has(a) && !a.includes("<desk@")) same.push(a);
+      } else if (a && typeof a === "object") for (const [k, v] of Object.entries(a)) walk(v, (b as Record<string, unknown>)[k]);
+    };
+    walk(en, fr);
+    expect(same).toEqual([]);
+    expect(fr.scores.map((s) => s.total)).toEqual(en.scores.map((s) => s.total));
+  });
 });

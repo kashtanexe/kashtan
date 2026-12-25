@@ -74,13 +74,13 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
                     <div className="text-slate-500">{[e.title, t.roles[e.role]].filter(Boolean).join(", ")}</div>
                   </div>
                   {pro ? (
-                    <div className="flex gap-1.5">
+                    <div className="flex w-full gap-1.5 pl-12 sm:w-auto sm:pl-0">
                       <Badge variant="outline">{m.offers(mine.length)}</Badge>
                       <Badge variant="success">{m.accepted(mine.filter((p) => p.status === "accepted").length)}</Badge>
                     </div>
                   ) : null}
                   {execs.length > 1 && (admin || e.id === exec.id) ? (
-                    <div className="flex w-full flex-wrap justify-end gap-2">
+                    <div className="flex w-full flex-wrap gap-2 pl-8 sm:justify-end sm:pl-0">
                       {admin && e.id !== exec.id ? (
                         <form action={changeRoleAction}>
                           <input type="hidden" name="memberId" value={e.id} />

@@ -1,5 +1,5 @@
 import { decrypt, encrypt, keyedHash } from "@/lib/crypto";
-import { correspondentKey, domainOf } from "@/lib/email/address";
+import { companyNameOf, correspondentKey } from "@/lib/email/address";
 import { mailDomains } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { oauthProvider } from "@/lib/mailbox";
@@ -97,7 +97,7 @@ async function mayBeVendor(run: Run, mail: MailMeta): Promise<boolean> {
 }
 
 const clean = (text: string) => text.replace(/[ \t\u00a0]+/g, " ").replace(/\s*\n\s*/g, "\n").trim().slice(0, SNIPPET_CHARS);
-const companyFrom = (triage: TriageResult, mail: MailMeta) => (triage.via === "claude" && triage.companyName) || domainOf(mail.fromEmail);
+const companyFrom = (triage: TriageResult, mail: MailMeta) => (triage.via === "claude" && triage.companyName) || companyNameOf(mail.fromEmail);
 
 // --- New emails -------------------------------------------------------------------
 

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { correspondentKey } from "@/lib/email/address";
 import { randomId } from "@/lib/utils";
 import type {
   AuditEntry,
@@ -174,13 +175,11 @@ export class SupabaseRepository implements Repository {
   // ----- vendors ---------------------------------------------------------------
   async upsertVendorContact(input: { email: string; name: string; companyName: string }) {
     const email = input.email.toLowerCase();
-    const domain = email.split("@")[1] ?? "unknown";
-    const freeMail = /^(gmail|googlemail|outlook|hotmail|live|yahoo|icloud|proton|protonmail|gmx|web)\./.test(domain);
-    const key = freeMail ? email : domain;
+    const key = correspondentKey(email);
     let vendor = fromRow<Vendor>(check(await this.db.from("vendors").select("*").eq("domain", key).maybeSingle()));
     if (!vendor) {
       vendor = fromRow<Vendor>(
-        check(await this.db.from("vendors").insert({ id: randomId("ven"), domain: key, name: input.companyName || domain }).select().single()),
+        check(await this.db.from("vendors").insert({ id: randomId("ven"), domain: key, name: input.companyName || key }).select().single()),
       )!;
     }
     let contact = fromRow<VendorContact>(check(await this.db.from("vendor_contacts").select("*").eq("email", email).maybeSingle()));

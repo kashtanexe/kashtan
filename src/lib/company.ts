@@ -2,7 +2,7 @@
 export function company() {
   const e = process.env;
   return {
-    name: e.COMPANY_NAME?.trim() || "FILTR",
+    name: e.COMPANY_NAME?.trim() || null,
     address: e.COMPANY_ADDRESS?.trim() || null,
     registration: e.COMPANY_REGISTRATION?.trim() || null,
     director: e.COMPANY_DIRECTOR?.trim() || null,

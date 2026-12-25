@@ -7,3 +7,13 @@ export function correspondentKey(email: string): string {
   const domain = domainOf(email);
   return FREE_MAIL.test(domain) ? email.trim().toLowerCase() : domain;
 }
+
+/** "ann@blue-harbor.com" gives "Blue Harbor": a readable name until the vendor gives the real one. */
+export function companyNameOf(email: string): string {
+  const key = correspondentKey(email);
+  if (key.includes("@")) return key;
+  const parts = key.split(".");
+  // The name comes before the ending, which has two parts in co.uk and the like.
+  const ending = parts.length > 2 && /^(co|com|org|net|gouv|gov|ac)$/.test(parts.at(-2)!) ? 2 : 1;
+  return (parts.at(-1 - ending) ?? key).replace(/(^|-)(\p{L})/gu, (_m, dash: string, c: string) => `${dash ? " " : ""}${c.toUpperCase()}`);
+}

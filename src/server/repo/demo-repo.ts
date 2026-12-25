@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { correspondentKey } from "@/lib/email/address";
 import { randomId } from "@/lib/utils";
 import type { Pitch, Payment } from "@/types/domain";
 import { createSeed, DEMO_SEED_VERSION, type DemoData } from "./demo-seed";
@@ -15,6 +16,9 @@ function storePath(): string {
   if (process.env.VERCEL) return "/tmp/filtr-demo.json";
   return path.join(process.cwd(), ".data", "demo-store.json");
 }
+
+/** Language of the example data. The screens follow each visitor. */
+const demoLocale = () => (process.env.DEMO_LOCALE === "fr" ? "fr" : "en");
 
 interface Holder {
   data: DemoData;
@@ -37,7 +41,7 @@ function load(): DemoData {
     // no file yet, unreadable, or read-only FS: fall through to memory/seed
   }
   if (g.__gkDemo) return g.__gkDemo.data;
-  const seeded = createSeed();
+  const seeded = createSeed(new Date(), demoLocale());
   g.__gkDemo = { data: seeded, mtimeMs: 0 };
   persist(seeded);
   return seeded;
@@ -163,12 +167,10 @@ export class DemoRepository implements Repository {
   async upsertVendorContact(input: { email: string; name: string; companyName: string }) {
     return mutate((d) => {
       const email = input.email.toLowerCase();
-      const domain = email.split("@")[1] ?? "unknown";
-      const freeMail = /^(gmail|googlemail|outlook|hotmail|live|yahoo|icloud|proton|protonmail|gmx|web)\./.test(domain);
-      const vendorKey = freeMail ? email : domain;
+      const vendorKey = correspondentKey(email);
       let vendor = d.vendors.find((v) => v.domain === vendorKey);
       if (!vendor) {
-        vendor = { id: randomId("ven"), domain: vendorKey, name: input.companyName || domain, createdAt: nowIso() };
+        vendor = { id: randomId("ven"), domain: vendorKey, name: input.companyName || vendorKey, createdAt: nowIso() };
         d.vendors.push(vendor);
       } else if (input.companyName && vendor.name === vendor.domain) {
         vendor.name = input.companyName;
@@ -447,6 +449,6 @@ export class DemoRepository implements Repository {
   }
 
   async reset() {
-    persist(createSeed());
+    persist(createSeed(new Date(), demoLocale()));
   }
 }

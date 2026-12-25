@@ -12,7 +12,7 @@ export interface LegalText {
   sections: { title: string; body: string[] }[];
 }
 interface Company {
-  name: string;
+  name: string | null;
   address: string | null;
   registration: string | null;
   director: string | null;
@@ -38,7 +38,7 @@ const SUPPLIERS = {
   ],
 };
 
-const en = (c: Company): Record<LegalDoc, LegalText> => ({
+const en = (c: Company & { name: string }): Record<LegalDoc, LegalText> => ({
   privacy: {
     title: "Privacy policy",
     intro: `${c.name} runs FILTR. This page says what personal data FILTR uses, why, and what you can ask. Questions: ${c.email}.`,
@@ -89,7 +89,7 @@ const en = (c: Company): Record<LegalDoc, LegalText> => ({
   },
 });
 
-const fr = (c: Company): Record<LegalDoc, LegalText> => ({
+const fr = (c: Company & { name: string }): Record<LegalDoc, LegalText> => ({
   privacy: {
     title: "Politique de confidentialité",
     intro: `${c.name} exploite FILTR. Cette page dit quelles données personnelles FILTR utilise, pourquoi, et ce que vous pouvez demander. Questions : ${c.email}.`,
@@ -140,4 +140,7 @@ const fr = (c: Company): Record<LegalDoc, LegalText> => ({
   },
 });
 
-export const legalText = (doc: LegalDoc, locale: Locale, company: Company): LegalText => (locale === "fr" ? fr : en)(company)[doc];
+export function legalText(doc: LegalDoc, locale: Locale, company: Company): LegalText {
+  const name = company.name ?? (locale === "fr" ? "L'éditeur de ce site" : "The publisher of this site");
+  return (locale === "fr" ? fr : en)({ ...company, name })[doc];
+}

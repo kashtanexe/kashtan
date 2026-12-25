@@ -284,7 +284,7 @@ function Review(props: {
         <p className="field-hint">{m.review.dealbreakersHint}</p>
       </div>
 
-      <div className="sticky bottom-0 -mx-4 border-t border-slate-200 bg-slate-50/95 px-4 py-3 backdrop-blur sm:mx-0 sm:px-0">
+      <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] -mx-4 border-t border-slate-200 bg-slate-50/95 px-4 py-3 backdrop-blur sm:mx-0 sm:px-0 lg:bottom-0">
         <Button type="submit" size="lg" disabled={!usable} className="w-full sm:w-auto">
           {m.review.save}
         </Button>
